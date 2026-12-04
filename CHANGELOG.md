@@ -9,7 +9,7 @@ Melengkapi backend diskon M5; UI menyusul.
 - Helper admin/izin dipindah ke `Tx` (dipakai treatment & penjualan). Overload lama kedua service tetap ada.
 - Test baru M5B2-01..06.
 
-**Verifikasi:** _menunggu GitHub Actions_. UI diskon & edit harga belum ada; belum diuji di Windows.
+**Verifikasi:** GitHub Actions (windows-latest): **112/112 test lolos** (termasuk M5B2-01..06), build seluruh solution termasuk WPF 0 error. UI diskon & edit harga belum ada; belum diuji di Windows.
 
 ## M5b-1 — diskon fleksibel treatment (backend) — 2026-12-04
 

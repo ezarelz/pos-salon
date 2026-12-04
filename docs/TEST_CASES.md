@@ -183,12 +183,12 @@ INT-01 diperbarui: kini membuat database v1 sungguhan lalu meng-upgrade ke v3.
 
 | ID | Test | Hasil |
 |---|---|---|
-| M5B2-01 | Edit harga jasa oleh ADMIN: harga baris berubah, `list_price` simpan harga master, audit tercatat, komisi tetap master | — |
-| M5B2-02 | Promo gratis: harga baris diedit ke 0, grand 0, komisi tetap penuh dari master (A14) | — |
-| M5B2-03 | Edit harga tanpa izin (bukan ADMIN) ditolak | — |
-| M5B2-04 | Harga sama dengan master oleh non-ADMIN bukan edit: diterima, `list_price` NULL | — |
-| M5B2-05 | Diskon header penjualan 25%: discount_total & grand benar, header_discount & tipe tersimpan, kembalian benar | — |
-| M5B2-06 | Diskon header penjualan di atas batas kasir butuh persetujuan ADMIN | — |
+| M5B2-01 | Edit harga jasa oleh ADMIN: harga baris berubah, `list_price` simpan harga master, audit tercatat, komisi tetap master | PASS |
+| M5B2-02 | Promo gratis: harga baris diedit ke 0, grand 0, komisi tetap penuh dari master (A14) | PASS |
+| M5B2-03 | Edit harga tanpa izin (bukan ADMIN) ditolak | PASS |
+| M5B2-04 | Harga sama dengan master oleh non-ADMIN bukan edit: diterima, `list_price` NULL | PASS |
+| M5B2-05 | Diskon header penjualan 25%: discount_total & grand benar, header_discount & tipe tersimpan, kembalian benar | PASS |
+| M5B2-06 | Diskon header penjualan di atas batas kasir butuh persetujuan ADMIN | PASS |
 
 ## Verifikasi tambahan
 

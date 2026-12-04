@@ -23,6 +23,7 @@ public static class Permissions
     public const string TransPurchase = "trans.purchase";
     public const string TransAdjustment = "trans.adjustment";
     public const string TransCancelPosted = "trans.cancelposted";
+    public const string TransEditPrice = "trans.editprice";
 
     public const string ReportView = "report.view";
     public const string ReportCustomer = "report.customer";
@@ -58,6 +59,7 @@ public static class Permissions
         new(TransPurchase, "Pembelian", "Transaksi"),
         new(TransAdjustment, "Stock Adjustment", "Transaksi"),
         new(TransCancelPosted, "Batalkan Dokumen yang Sudah Diposting", "Transaksi"),
+        new(TransEditPrice, "Edit Harga Jasa saat Proses", "Transaksi"),
         new(ReportView, "Laporan Kas Harian & Stok", "Laporan"),
         new(ReportCustomer, "Laporan Kunjungan Customer", "Laporan"),
         new(ReportFinance, "Laporan Pendapatan & Margin", "Laporan"),

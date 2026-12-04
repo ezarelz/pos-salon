@@ -179,6 +179,17 @@ INT-01 diperbarui: kini membuat database v1 sungguhan lalu meng-upgrade ke v3.
 | M5B-07 | ADMIN sebagai kasir: diskon di atas batas tidak perlu persetujuan | PASS |
 | M5B-08 | Pengaturan diskon: default 10/25/50 & batas 50; simpan & baca ulang; nilai salah ditolak | PASS |
 
+## M5b-2 — Edit harga baris (K31) & diskon header penjualan (K32)
+
+| ID | Test | Hasil |
+|---|---|---|
+| M5B2-01 | Edit harga jasa oleh ADMIN: harga baris berubah, `list_price` simpan harga master, audit tercatat, komisi tetap master | PASS |
+| M5B2-02 | Promo gratis: harga baris diedit ke 0, grand 0, komisi tetap penuh dari master (A14) | PASS |
+| M5B2-03 | Edit harga tanpa izin (bukan ADMIN) ditolak | PASS |
+| M5B2-04 | Harga sama dengan master oleh non-ADMIN bukan edit: diterima, `list_price` NULL | PASS |
+| M5B2-05 | Diskon header penjualan 25%: discount_total & grand benar, header_discount & tipe tersimpan, kembalian benar | PASS |
+| M5B2-06 | Diskon header penjualan di atas batas kasir butuh persetujuan ADMIN | PASS |
+
 ## Verifikasi tambahan
 
 | Item | Hasil |

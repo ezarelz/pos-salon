@@ -52,6 +52,13 @@ public interface ISaleService
     Sale? Get(long id);
     /// <summary>Validates, numbers, writes lines, stock-out, payment and POSTED status in one transaction (S1–S6).</summary>
     PostResult Post(long customerId, IReadOnlyList<SaleLineInput> lines, string? notes, PaymentInput payment, string user);
+    /// <summary>
+    /// As above, with a header discount (K32) on top of per-line discounts (S2): percent / nominal / final total,
+    /// applied to the net after line discounts. The total discount (lines + header) above the cashier limit (K29)
+    /// needs <paramref name="approval"/> with valid ADMIN credentials.
+    /// </summary>
+    PostResult Post(long customerId, IReadOnlyList<SaleLineInput> lines, string? notes, PaymentInput payment, string user,
+        DiscountRequest headerDiscount, AdminApproval? approval = null);
     void Cancel(long id, string reason, string user);
 }
 

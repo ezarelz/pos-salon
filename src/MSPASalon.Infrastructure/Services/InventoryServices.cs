@@ -56,7 +56,16 @@ public sealed class SaleService(DbConnectionFactory db, IClock clock) : ISaleSer
         return s;
     }
 
+    // Legacy/simple overload: per-line discounts only, no cashier-limit enforcement (tests and trusted callers).
     public PostResult Post(long customerId, IReadOnlyList<SaleLineInput> lines, string? notes, PaymentInput payment, string user)
+        => PostCore(customerId, lines, notes, payment, user, DiscountRequest.None, approval: null, enforceCashierLimit: false);
+
+    public PostResult Post(long customerId, IReadOnlyList<SaleLineInput> lines, string? notes, PaymentInput payment, string user,
+        DiscountRequest headerDiscount, AdminApproval? approval = null)
+        => PostCore(customerId, lines, notes, payment, user, headerDiscount, approval, enforceCashierLimit: true);
+
+    private PostResult PostCore(long customerId, IReadOnlyList<SaleLineInput> lines, string? notes, PaymentInput payment, string user,
+        DiscountRequest headerDiscount, AdminApproval? approval, bool enforceCashierLimit)
     {
         var at = clock.Now;
         var now = DbTime.ToDb(at);
@@ -91,18 +100,44 @@ public sealed class SaleService(DbConnectionFactory db, IClock clock) : ISaleSer
         if (errors.Count > 0) throw new BusinessException(errors);
 
         var subtotal = resolved.Sum(r => r.Gross);
-        var discountTotal = resolved.Sum(r => r.In.Discount);
+        var lineDiscount = resolved.Sum(r => r.In.Discount);
+
+        // Header discount (K32) applies to the net after line discounts; folded into discount_total so the
+        // existing invariant grand_total = subtotal - discount_total holds. header_discount is also stored on its own.
+        var headerErrors = new List<string>();
+        var resolvedDisc = TransactionRules.ResolveDiscount(subtotal - lineDiscount, headerDiscount, headerErrors);
+        if (headerErrors.Count > 0) throw new BusinessException(headerErrors);
+        var discountTotal = lineDiscount + resolvedDisc.Discount;
         var grand = subtotal - discountTotal;
+
+        // K29: the TOTAL discount (lines + header) above the cashier limit needs ADMIN approval.
+        string? approvedBy = null;
+        if (enforceCashierLimit)
+        {
+            var cashierMax = Tx.CashierMaxPercent(c, tx);
+            if (TransactionRules.NeedsAdminApproval(discountTotal, subtotal, cashierMax) && !Tx.IsAdmin(c, tx, user))
+            {
+                if (approval is null)
+                    throw new BusinessException($"Diskon melebihi batas kasir ({cashierMax}%). Perlu persetujuan ADMIN.");
+                Tx.RequireAdminCredential(c, tx, approval.Username, approval.Password);
+                approvedBy = approval.Username;
+            }
+        }
+
         var docNo = DocumentNumberGenerator.Next(c, tx, DocumentType.Sale, at);
         var id = c.ExecuteScalar<long>("""
             INSERT INTO sale(doc_no, doc_at, customer_id, customer_code, customer_name, status, subtotal, discount_total, grand_total,
+                             header_discount, discount_type, discount_percent, discount_reason, discount_approved_by,
                              notes, posted_by, posted_at, created_by, created_at, updated_at)
-            VALUES (@docNo, @now, @cid, @ccode, @cname, @status, @subtotal, @disc, @grand, @notes, @user, @now, @user, @now, @now)
+            VALUES (@docNo, @now, @cid, @ccode, @cname, @status, @subtotal, @disc, @grand,
+                    @headerDisc, @dtype, @dpercent, @dreason, @dapprover, @notes, @user, @now, @user, @now, @now)
             RETURNING id
             """, new
         {
             docNo, now, cid = customer.Id, ccode = customer.Code, cname = customer.Name, status = DocStatus.Posted,
             subtotal = Money.ToStored(subtotal), disc = Money.ToStored(discountTotal), grand = Money.ToStored(grand),
+            headerDisc = Money.ToStored(resolvedDisc.Discount), dtype = resolvedDisc.Type, dpercent = resolvedDisc.Percent,
+            dreason = string.IsNullOrWhiteSpace(headerDiscount.Reason) ? null : headerDiscount.Reason!.Trim(), dapprover = approvedBy,
             notes = string.IsNullOrWhiteSpace(notes) ? null : notes.Trim(), user,
         }, tx);
 

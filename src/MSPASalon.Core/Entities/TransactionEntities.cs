@@ -227,7 +227,9 @@ public sealed class StockCard
 
 // ------------------------------------------------------------------ inputs
 
-public sealed record ServiceLineInput(long ServiceId, long EmployeeId);
+/// <summary>A service line. <paramref name="Price"/> overrides the master price only during Proses Treatment and only
+/// for a user with the edit-price permission (K31); null = use the master/snapshot price. Registration ignores it (R2).</summary>
+public sealed record ServiceLineInput(long ServiceId, long EmployeeId, decimal? Price = null);
 public sealed record SaleLineInput(long ProductId, decimal Qty, decimal Price, decimal Discount);
 public sealed record PurchaseLineInput(long ProductId, decimal Qty, decimal Price);
 public sealed record AdjustmentLineInput(long ProductId, decimal Qty);

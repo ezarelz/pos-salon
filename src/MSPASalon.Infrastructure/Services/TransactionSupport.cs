@@ -2,6 +2,7 @@ using Dapper;
 using Microsoft.Data.Sqlite;
 using MSPASalon.Core.Domain;
 using MSPASalon.Core.Entities;
+using MSPASalon.Core.Security;
 using MSPASalon.Infrastructure.Database;
 
 namespace MSPASalon.Infrastructure.Services;
@@ -149,4 +150,50 @@ internal static class Tx
             VALUES (@at, @user, @action, @docType, @docId, @docNo, @details)
             """, new { at = DbTime.ToDb(at), user, action, docType, docId, docNo, details }, tx);
 
+    // ------------------------------------------------------------------ discount approval & permissions (M5)
+
+    private sealed class AdminCred
+    {
+        public string RoleCode { get; set; } = "";
+        public string PasswordHash { get; set; } = "";
+        public string PasswordSalt { get; set; } = "";
+        public int PasswordIterations { get; set; }
+        public bool IsActive { get; set; }
+    }
+
+    /// <summary>Cashier discount limit percent from settings (K29); default 50 when unset.</summary>
+    public static int CashierMaxPercent(SqliteConnection c, SqliteTransaction tx) =>
+        int.TryParse(c.ExecuteScalar<string?>("SELECT value FROM app_setting WHERE key = 'discount.cashier_max_percent'", transaction: tx),
+            out var mp) ? mp : DiscountSettings.Default.CashierMaxPercent;
+
+    /// <summary>True when the active user maps to the built-in ADMIN role.</summary>
+    public static bool IsAdmin(SqliteConnection c, SqliteTransaction tx, string username) =>
+        string.Equals(
+            c.ExecuteScalar<string?>(
+                "SELECT r.code FROM app_user u JOIN role r ON r.id = u.role_id WHERE u.username = @username AND u.is_active = 1",
+                new { username }, tx),
+            RoleCodes.Admin, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>True when the active user is ADMIN or whose role holds <paramref name="permissionCode"/> (A10).</summary>
+    public static bool UserCan(SqliteConnection c, SqliteTransaction tx, string username, string permissionCode) =>
+        c.ExecuteScalar<long?>("""
+            SELECT CASE WHEN r.code = @admin THEN 1
+                        WHEN EXISTS (SELECT 1 FROM role_permission rp WHERE rp.role_id = u.role_id AND rp.permission_code = @perm) THEN 1
+                        ELSE 0 END
+            FROM app_user u JOIN role r ON r.id = u.role_id WHERE u.username = @username AND u.is_active = 1
+            """, new { admin = RoleCodes.Admin, perm = permissionCode, username }, tx) == 1;
+
+    /// <summary>Verifies the supplied credentials belong to an active ADMIN user (approval of an over-limit discount, K29).</summary>
+    public static void RequireAdminCredential(SqliteConnection c, SqliteTransaction tx, string username, string password)
+    {
+        var row = c.QuerySingleOrDefault<AdminCred>("""
+            SELECT r.code AS RoleCode, u.password_hash AS PasswordHash, u.password_salt AS PasswordSalt,
+                   u.password_iterations AS PasswordIterations, u.is_active AS IsActive
+            FROM app_user u JOIN role r ON r.id = u.role_id WHERE u.username = @username
+            """, new { username }, tx);
+        if (row is null || !row.IsActive || !string.Equals(row.RoleCode, RoleCodes.Admin, StringComparison.OrdinalIgnoreCase))
+            throw new BusinessException("Persetujuan diskon harus dari user ADMIN yang aktif.");
+        if (!PasswordHasher.Verify(password ?? "", row.PasswordHash, row.PasswordSalt, row.PasswordIterations))
+            throw new BusinessException("Password ADMIN salah.");
+    }
 }

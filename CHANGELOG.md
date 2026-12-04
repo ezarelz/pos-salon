@@ -11,7 +11,7 @@ Dasar fitur diskon M5 (K26–K30) di sisi backend; UI menyusul di M5b-2.
 - Overload `Complete` baru dipakai UI; overload lama tetap ada (test & pemanggil lama tak berubah).
 - Test baru M5B-01..08; INT-01 diperbarui ke skema v4.
 
-**Verifikasi:** _menunggu GitHub Actions_. Belum ada UI diskon (M5b-2) dan belum diuji di Windows.
+**Verifikasi:** GitHub Actions (windows-latest): **106/106 test lolos** (termasuk M5B-01..08, INT-01 v4), build seluruh solution termasuk WPF 0 error. Belum ada UI diskon (M5b-2) dan belum diuji di Windows.
 
 ## M5a — cek integritas database saat startup (K36) — 2026-12-04
 

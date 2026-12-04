@@ -149,7 +149,7 @@ public sealed class AdministrationTests : IDisposable
 
         var info = A.Administration.InspectBackup(backupFile);
         Assert.Equal(2, info.Counts.Sales);
-        Assert.Equal(3, info.SchemaVersion);
+        Assert.Equal(4, info.SchemaVersion);
         Assert.Contains("Password salah", Assert.Throws<BusinessException>(() => A.Administration.Restore(Admin, "x", backupFile, BackupDir)).Message);
 
         var r = A.Administration.Restore(Admin, "admin", backupFile, BackupDir);
@@ -168,7 +168,7 @@ public sealed class AdministrationTests : IDisposable
         LegacySchema.CreateV1(v1, withCashierRole: true);
         var r1 = A.Administration.Restore(Admin, "admin", v1, BackupDir);
         Assert.Equal(1, r1.SchemaVersionOfBackup);
-        Assert.Equal(3, r1.SchemaVersionNow);
+        Assert.Equal(4, r1.SchemaVersionNow);
         Assert.Equal(0L, Scalar("SELECT COUNT(*) FROM sale"));
         Assert.True(A.Branch.GetLogo() is null, "migrated logo column exists");
     }

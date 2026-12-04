@@ -1,5 +1,17 @@
 # Changelog
 
+## M5a — cek integritas database saat startup (K36) — 2026-12-04
+
+Pencegahan dari kejadian database rusak (mis. file `.db` sempat dibuka & disimpan di editor teks). Saat aplikasi dibuka,
+dijalankan `PRAGMA quick_check`. Bila database rusak, aplikasi menampilkan pesan jelas dan menawarkan **pulihkan dari
+backup terbaru** (file rusak disimpan sebagai cadangan lebih dulu, bukan dihapus). **Tidak ada migrasi database.**
+
+- **Infrastructure** `DatabaseHealth`: cek integritas, cari backup valid terbaru, dan pemulihan — tanpa referensi WPF, dapat dites.
+- **Desktop** `App.xaml.cs`: cek dijalankan sebelum database dibuka; dialog pulihkan/keluar. Tidak memerlukan login (kredensial ada di DB yang rusak).
+- Test baru M5A-01..05; UAT F-69..F-71.
+
+**Verifikasi:** GitHub Actions (windows-latest): **98/98 test lolos** (termasuk M5A-01..05), build seluruh solution termasuk WPF 0 error. Belum: UAT F-69..F-71 di Windows.
+
 ## v2.0.1 — 2026-11-22
 
 Perbaikan dari pemakaian awal: daftar "Stok di bawah minimum" terlalu penuh karena produk dengan stok **sama dengan**

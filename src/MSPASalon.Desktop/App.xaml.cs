@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Linq;
 using System.Threading;
 using System.IO;
 using System.Windows;
@@ -8,6 +9,7 @@ using MSPASalon.Core.Entities;
 using MSPASalon.Desktop.Services;
 using MSPASalon.Desktop.Views;
 using MSPASalon.Infrastructure;
+using MSPASalon.Infrastructure.Database;
 using MSPASalon.Presentation.Services;
 using MSPASalon.Presentation.ViewModels;
 using MSPASalon.Presentation.ViewModels.Editors;
@@ -47,6 +49,16 @@ public partial class App : Application
         var theme = ThemeService.LoadAndApply();
 
         var dbPath = DatabasePathFromArgs(e.Args) ?? AppServices.DefaultDatabasePath();
+
+        // K36: verify the database is not corrupt before opening it. A damaged file is detected here, with a
+        // clear message and the option to restore the latest backup, instead of failing mid-transaction later.
+        if (DatabaseHealth.Check(dbPath) is { Status: DatabaseHealth.Status.Corrupt } health
+            && !TryRecoverCorruptDatabase(dbPath, health.Detail))
+        {
+            Shutdown(1);
+            return;
+        }
+
         try
         {
             _app = new AppServices(dbPath);
@@ -68,6 +80,58 @@ public partial class App : Application
             new PrintService(), theme, _app.Reports, _app.ReportExporter, _app.Administration);
 
         ShowLogin();
+    }
+
+    /// <summary>
+    /// The database is damaged (K36). Offers to restore the newest valid backup; the damaged file is kept aside
+    /// first. Returns true if the application may continue (recovered), false if it should exit.
+    /// </summary>
+    private bool TryRecoverCorruptDatabase(string dbPath, string detail)
+    {
+        var nl = Environment.NewLine;
+        Log(new InvalidOperationException($"Database rusak (quick_check): {detail}"));
+
+        var backupDir = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(dbPath))!, "backup");
+        var maxSchema = DatabaseInitializer.LoadMigrations().Max(m => m.Version);
+        var latest = DatabaseHealth.FindLatestBackup(backupDir, maxSchema);
+
+        if (latest is null)
+        {
+            MessageBox.Show(
+                $"Database POS Salon rusak dan tidak bisa dibuka:{nl}{dbPath}{nl}{nl}" +
+                $"Tidak ada file backup yang valid di:{nl}{backupDir}{nl}{nl}" +
+                "Silakan pulihkan backup secara manual, atau hubungi admin. Detail kesalahan tersimpan di folder log.",
+                "POS Salon — Database rusak", MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
+        }
+
+        var answer = MessageBox.Show(
+            $"Database POS Salon rusak dan tidak bisa dibuka:{nl}{dbPath}{nl}{nl}" +
+            $"Pulihkan dari backup terbaru?{nl}" +
+            $"    File     : {Path.GetFileName(latest.Path)}{nl}" +
+            $"    Dibuat   : {latest.FileTime:dd MMM yyyy HH:mm}{nl}" +
+            $"    Ukuran   : {latest.SizeBytes / 1024:N0} KB{nl}{nl}" +
+            $"Database yang rusak akan disimpan sebagai file cadangan terlebih dahulu.{nl}{nl}" +
+            "Ya = pulihkan sekarang    ·    Tidak = keluar.",
+            "POS Salon — Database rusak", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (answer != MessageBoxResult.Yes) return false;
+
+        try
+        {
+            var aside = DatabaseHealth.RecoverFromBackup(dbPath, latest.Path);
+            MessageBox.Show(
+                $"Database berhasil dipulihkan dari:{nl}{Path.GetFileName(latest.Path)}{nl}{nl}" +
+                $"File yang rusak disimpan sebagai:{nl}{aside}",
+                "POS Salon", MessageBoxButton.OK, MessageBoxImage.Information);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            Log(ex);
+            MessageBox.Show($"Pemulihan gagal:{nl}{ex.Message}{nl}{nl}Aplikasi akan ditutup.",
+                "POS Salon", MessageBoxButton.OK, MessageBoxImage.Error);
+            return false;
+        }
     }
 
     private static string? DatabasePathFromArgs(string[] args)

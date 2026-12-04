@@ -10,7 +10,7 @@ Fitur diskon M5 kini **terlihat dan bisa dipakai** di aplikasi.
 - Hak akses *Edit Harga Jasa saat Proses* muncul di Role & Hak Akses.
 - Test baru VM-M5-01..05; UAT F-72..F-79.
 
-**Verifikasi:** _menunggu GitHub Actions_. Tampilan harus dicek di Windows (UAT F-72..F-79).
+**Verifikasi:** GitHub Actions (windows-latest): **117/117 test lolos** (termasuk VM-M5-01..05), build seluruh solution termasuk WPF 0 error. Tampilan harus dicek di Windows (UAT F-72..F-79).
 
 ## M5b-2 — edit harga baris & diskon header penjualan (backend) — 2026-12-04
 

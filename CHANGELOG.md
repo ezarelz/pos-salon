@@ -1,5 +1,16 @@
 # Changelog
 
+## M5b-2 — edit harga baris & diskon header penjualan (backend) — 2026-12-04
+
+Melengkapi backend diskon M5; UI menyusul.
+
+- **Edit harga baris jasa** saat Proses (K31): `UpdateLines` menerima harga override per baris. Hanya user dengan izin baru **`trans.editprice`** (default hanya ADMIN, A10); harga master asli disimpan di `list_price` dan perubahan dicatat di `audit_log` (`EDIT_HARGA`). **Komisi tetap dari master** termasuk saat harga diedit ke 0 / promo gratis (A14).
+- **Diskon header Penjualan Produk** (K32): overload `Post` baru dengan diskon header (persen/nominal/total) di atas diskon per baris; `header_discount` disimpan dan ikut `discount_total` (invariant `grand = subtotal − discount_total` tetap). Batas kasir (K29) berlaku untuk **total diskon** (baris + header), di atasnya perlu persetujuan ADMIN.
+- Helper admin/izin dipindah ke `Tx` (dipakai treatment & penjualan). Overload lama kedua service tetap ada.
+- Test baru M5B2-01..06.
+
+**Verifikasi:** _menunggu GitHub Actions_. UI diskon & edit harga belum ada; belum diuji di Windows.
+
 ## M5b-1 — diskon fleksibel treatment (backend) — 2026-12-04
 
 Dasar fitur diskon M5 (K26–K30) di sisi backend; UI menyusul di M5b-2.

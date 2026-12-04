@@ -3,7 +3,6 @@ using Microsoft.Data.Sqlite;
 using MSPASalon.Core.Domain;
 using MSPASalon.Core.Entities;
 using MSPASalon.Core.Interfaces;
-using MSPASalon.Core.Security;
 using MSPASalon.Infrastructure.Database;
 
 namespace MSPASalon.Infrastructure.Services;
@@ -277,18 +276,43 @@ public sealed class TreatmentService(DbConnectionFactory db, IClock clock) : ITr
                 new { treatmentId }, tx)
             .GroupBy(x => x.ServiceId).ToDictionary(g => g.Key, g => g.First().Price);
 
+        // Resolve the final price of each line, honouring an optional ADMIN price edit (K31). resolved is 1:1 with
+        // lines (same order) here because the error path above already threw.
+        var rows = new List<(Tx.ServiceRow S, Tx.EmployeeRow E, long Price, long? ListPrice, long? OldPrice)>();
+        for (var i = 0; i < resolved.Count; i++)
+        {
+            var (s, e) = resolved[i];
+            var defaultPrice = existingPrices.TryGetValue(s.Id, out var p) ? p : s.Price;   // snapshot or current master
+            if (lines[i].Price is { } ov)
+            {
+                if (ov < 0 || !Money.IsWholeRupiah(ov)) { errors.Add($"Baris {i + 1}: harga harus Rupiah bulat dan tidak negatif."); continue; }
+                var newPrice = (long)ov;
+                rows.Add(newPrice != defaultPrice
+                    ? (s, e, newPrice, s.Price, defaultPrice)   // edited: store the master price as list_price
+                    : (s, e, defaultPrice, null, null));
+            }
+            else
+                rows.Add((s, e, defaultPrice, null, null));
+        }
+        if (errors.Count > 0) throw new BusinessException(errors);
+
+        var edits = rows.Where(r => r.OldPrice.HasValue).ToList();
+        if (edits.Count > 0 && !Tx.UserCan(c, tx, user, Permissions.TransEditPrice))
+            throw new BusinessException("Mengubah harga jasa hanya untuk user dengan izin 'Edit Harga Jasa saat Proses' (default ADMIN).");
+
         c.Execute("DELETE FROM treatment_line WHERE treatment_id = @treatmentId", new { treatmentId }, tx);
         var n = 1;
-        foreach (var (s, e) in resolved)
+        foreach (var (s, e, price, listPrice, _) in rows)
             c.Execute("""
-                INSERT INTO treatment_line(treatment_id, line_no, service_id, service_code, service_name, price,
+                INSERT INTO treatment_line(treatment_id, line_no, service_id, service_code, service_name, price, list_price,
                                            employee_id, employee_code, employee_name)
-                VALUES (@treatmentId, @n, @sid, @scode, @sname, @price, @eid, @ecode, @ename)
-                """, new
-            {
-                treatmentId, n = n++, sid = s.Id, scode = s.Code, sname = s.Name,
-                price = existingPrices.TryGetValue(s.Id, out var p) ? p : s.Price, eid = e.Id, ecode = e.Code, ename = e.Name,
-            }, tx);
+                VALUES (@treatmentId, @n, @sid, @scode, @sname, @price, @listPrice, @eid, @ecode, @ename)
+                """, new { treatmentId, n = n++, sid = s.Id, scode = s.Code, sname = s.Name, price, listPrice, eid = e.Id, ecode = e.Code, ename = e.Name }, tx);
+
+        foreach (var ed in edits)
+            Tx.Audit(c, tx, clock.Now, user, "EDIT_HARGA", docType: "TREATMENT", docId: treatmentId,
+                details: $"{ed.S.Name}: {Money.Format(ed.OldPrice!.Value)} → {Money.Format(ed.Price)}");
+
         Recalculate(c, tx, treatmentId, now);
         tx.Commit();
     }
@@ -362,14 +386,12 @@ public sealed class TreatmentService(DbConnectionFactory db, IClock clock) : ITr
         string? approvedBy = null;
         if (enforceCashierLimit)
         {
-            var cashierMax = int.TryParse(
-                c.ExecuteScalar<string?>("SELECT value FROM app_setting WHERE key = 'discount.cashier_max_percent'", transaction: tx),
-                out var mp) ? mp : DiscountSettings.Default.CashierMaxPercent;
-            if (TransactionRules.NeedsAdminApproval(resolved.Discount, subtotal, cashierMax) && !IsAdmin(c, tx, user))
+            var cashierMax = Tx.CashierMaxPercent(c, tx);
+            if (TransactionRules.NeedsAdminApproval(resolved.Discount, subtotal, cashierMax) && !Tx.IsAdmin(c, tx, user))
             {
                 if (approval is null)
                     throw new BusinessException($"Diskon melebihi batas kasir ({cashierMax}%). Perlu persetujuan ADMIN.");
-                RequireAdminCredential(c, tx, approval.Username, approval.Password);
+                Tx.RequireAdminCredential(c, tx, approval.Username, approval.Password);
                 approvedBy = approval.Username;
             }
         }
@@ -420,36 +442,6 @@ public sealed class TreatmentService(DbConnectionFactory db, IClock clock) : ITr
         return new PostResult(treatmentId, head.DocNo, warnings);
     }
 
-    /// <summary>True when the active user maps to the built-in ADMIN role (K29/A10 checks go through here).</summary>
-    private static bool IsAdmin(SqliteConnection c, SqliteTransaction tx, string username) =>
-        string.Equals(
-            c.ExecuteScalar<string?>(
-                "SELECT r.code FROM app_user u JOIN role r ON r.id = u.role_id WHERE u.username = @username AND u.is_active = 1",
-                new { username }, tx),
-            RoleCodes.Admin, StringComparison.OrdinalIgnoreCase);
-
-    private sealed class AdminCred
-    {
-        public string RoleCode { get; set; } = "";
-        public string PasswordHash { get; set; } = "";
-        public string PasswordSalt { get; set; } = "";
-        public int PasswordIterations { get; set; }
-        public bool IsActive { get; set; }
-    }
-
-    /// <summary>Verifies the supplied credentials belong to an active ADMIN user (approval of an over-limit discount).</summary>
-    private static void RequireAdminCredential(SqliteConnection c, SqliteTransaction tx, string username, string password)
-    {
-        var row = c.QuerySingleOrDefault<AdminCred>("""
-            SELECT r.code AS RoleCode, u.password_hash AS PasswordHash, u.password_salt AS PasswordSalt,
-                   u.password_iterations AS PasswordIterations, u.is_active AS IsActive
-            FROM app_user u JOIN role r ON r.id = u.role_id WHERE u.username = @username
-            """, new { username }, tx);
-        if (row is null || !row.IsActive || !string.Equals(row.RoleCode, RoleCodes.Admin, StringComparison.OrdinalIgnoreCase))
-            throw new BusinessException("Persetujuan diskon harus dari user ADMIN yang aktif.");
-        if (!PasswordHasher.Verify(password ?? "", row.PasswordHash, row.PasswordSalt, row.PasswordIterations))
-            throw new BusinessException("Password ADMIN salah.");
-    }
 
     public void Cancel(long treatmentId, string reason, bool allowPosted, string user)
     {

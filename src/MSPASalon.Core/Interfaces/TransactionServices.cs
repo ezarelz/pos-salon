@@ -34,6 +34,12 @@ public interface ITreatmentService
     /// </summary>
     PostResult Complete(long treatmentId, decimal discount, PaymentInput payment, string user);
     /// <summary>
+    /// Selesai &amp; Bayar with a flexible discount (K26–K30): percent / nominal / final total. A discount above the
+    /// cashier limit (K29) requires <paramref name="approval"/> with valid ADMIN credentials; when the acting user is
+    /// ADMIN no approval is needed. Commission is unaffected by the discount (K20).
+    /// </summary>
+    PostResult Complete(long treatmentId, DiscountRequest discount, PaymentInput payment, string user, AdminApproval? approval = null);
+    /// <summary>
     /// DIKERJAKAN → BATAL; or LUNAS → BATAL when <paramref name="allowPosted"/> (permission trans.cancelposted):
     /// backflush ledger rows and the payment are removed in the same transaction (K11).
     /// </summary>

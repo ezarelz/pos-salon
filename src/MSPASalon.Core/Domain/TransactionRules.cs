@@ -31,6 +31,52 @@ public static class TransactionRules
         return Math.Max(0, subtotal - Math.Max(0, discount));
     }
 
+    /// <summary>The nominal discount a request resolves to on a base amount, plus how it was entered (stored).</summary>
+    public sealed record ResolvedDiscount(decimal Discount, int? Percent, string Type);
+
+    /// <summary>
+    /// Resolves a header discount request (K26–K28) against <paramref name="baseAmount"/> (subtotal for a treatment,
+    /// net-after-line-discount for a sale) into a nominal discount, the stored type, and the percent when applicable.
+    /// Total mode may not exceed the base (K27). All amounts are whole Rupiah; the percent result is rounded.
+    /// </summary>
+    public static ResolvedDiscount ResolveDiscount(decimal baseAmount, DiscountRequest request, List<string> errors)
+    {
+        switch (request.Kind)
+        {
+            case DiscountKind.None:
+                return new ResolvedDiscount(0, null, "NONE");
+
+            case DiscountKind.Percent:
+                if (request.Value < 0 || request.Value > 100 || request.Value != decimal.Truncate(request.Value))
+                {
+                    errors.Add("Persentase diskon harus bilangan bulat 0–100.");
+                    return new ResolvedDiscount(0, null, "PERSEN");
+                }
+                return new ResolvedDiscount(Money.Round(baseAmount * request.Value / 100m), (int)request.Value, "PERSEN");
+
+            case DiscountKind.Nominal:
+                if (request.Value < 0 || !Money.IsWholeRupiah(request.Value))
+                    errors.Add("Diskon harus Rupiah bulat dan tidak negatif.");
+                else if (request.Value > baseAmount)
+                    errors.Add($"Diskon ({Money.Format(request.Value)}) melebihi subtotal ({Money.Format(baseAmount)}).");
+                return new ResolvedDiscount(Math.Min(Math.Max(0, request.Value), baseAmount), null, "NOMINAL");
+
+            case DiscountKind.Total:
+                if (request.Value < 0 || !Money.IsWholeRupiah(request.Value))
+                    errors.Add("Total akhir harus Rupiah bulat dan tidak negatif.");
+                else if (request.Value > baseAmount)
+                    errors.Add($"Total akhir ({Money.Format(request.Value)}) tidak boleh melebihi subtotal ({Money.Format(baseAmount)}).");
+                return new ResolvedDiscount(Math.Max(0, baseAmount - Math.Min(Math.Max(0, request.Value), baseAmount)), null, "TOTAL");
+
+            default:
+                return new ResolvedDiscount(0, null, "NONE");
+        }
+    }
+
+    /// <summary>K29: a discount above the cashier's limit (percent of base) needs ADMIN approval.</summary>
+    public static bool NeedsAdminApproval(decimal discount, decimal baseAmount, int cashierMaxPercent)
+        => baseAmount > 0 && discount * 100m > baseAmount * cashierMaxPercent;
+
     /// <summary>
     /// Payment (rules Y2–Y4, decision K8). Cash: received ≥ due, change = received − due.
     /// Non-cash (QRIS/transfer): recorded at exactly the amount due, no change; the received input is ignored.

@@ -3,6 +3,7 @@ using Microsoft.Data.Sqlite;
 using MSPASalon.Core.Domain;
 using MSPASalon.Core.Entities;
 using MSPASalon.Core.Interfaces;
+using MSPASalon.Core.Security;
 using MSPASalon.Infrastructure.Database;
 
 namespace MSPASalon.Infrastructure.Services;
@@ -327,7 +328,17 @@ public sealed class TreatmentService(DbConnectionFactory db, IClock clock) : ITr
         return BuildBackflush(c, serviceIdsOfLines, null);
     }
 
+    // Legacy/simple overload: a plain nominal discount, no cashier-limit enforcement (used by tests and callers
+    // that already trust the amount). The flexible overload below enforces the cashier limit (K29).
     public PostResult Complete(long treatmentId, decimal discount, PaymentInput payment, string user)
+        => CompletePost(treatmentId, new DiscountRequest(discount == 0m ? DiscountKind.None : DiscountKind.Nominal, discount),
+            payment, user, approval: null, enforceCashierLimit: false);
+
+    public PostResult Complete(long treatmentId, DiscountRequest discount, PaymentInput payment, string user, AdminApproval? approval = null)
+        => CompletePost(treatmentId, discount, payment, user, approval, enforceCashierLimit: true);
+
+    private PostResult CompletePost(long treatmentId, DiscountRequest request, PaymentInput payment, string user,
+        AdminApproval? approval, bool enforceCashierLimit)
     {
         var at = clock.Now;
         var now = DbTime.ToDb(at);
@@ -343,8 +354,25 @@ public sealed class TreatmentService(DbConnectionFactory db, IClock clock) : ITr
 
         var errors = new List<string>();
         var subtotal = (decimal)lines.Sum(l => l.Price);
-        var grand = TransactionRules.TreatmentTotal(subtotal, discount, errors);
+        var resolved = TransactionRules.ResolveDiscount(subtotal, request, errors);
         if (errors.Count > 0) throw new BusinessException(errors);
+        var grand = Math.Max(0, subtotal - resolved.Discount);
+
+        // K29: a discount above the cashier limit needs ADMIN approval; an ADMIN acting user needs none.
+        string? approvedBy = null;
+        if (enforceCashierLimit)
+        {
+            var cashierMax = int.TryParse(
+                c.ExecuteScalar<string?>("SELECT value FROM app_setting WHERE key = 'discount.cashier_max_percent'", transaction: tx),
+                out var mp) ? mp : DiscountSettings.Default.CashierMaxPercent;
+            if (TransactionRules.NeedsAdminApproval(resolved.Discount, subtotal, cashierMax) && !IsAdmin(c, tx, user))
+            {
+                if (approval is null)
+                    throw new BusinessException($"Diskon melebihi batas kasir ({cashierMax}%). Perlu persetujuan ADMIN.");
+                RequireAdminCredential(c, tx, approval.Username, approval.Password);
+                approvedBy = approval.Username;
+            }
+        }
 
         // Commission snapshot from the service master at posting time, credited to the final capster (§11),
         // and the material cost of each line (recipe qty x product cost price at posting time, migration 003).
@@ -375,18 +403,52 @@ public sealed class TreatmentService(DbConnectionFactory db, IClock clock) : ITr
 
         c.Execute("""
             UPDATE treatment SET time_out = @now, status = @paid, subtotal = @subtotal, discount = @discount, grand_total = @grand,
+                   discount_type = @dtype, discount_percent = @dpercent, discount_reason = @dreason, discount_approved_by = @dapprover,
                    posted_by = @user, posted_at = @now, updated_at = @now
             WHERE id = @treatmentId
             """, new
         {
-            now, paid = TreatmentStatus.Paid, subtotal = Money.ToStored(subtotal), discount = Money.ToStored(discount),
-            grand = Money.ToStored(grand), user, treatmentId,
+            now, paid = TreatmentStatus.Paid, subtotal = Money.ToStored(subtotal), discount = Money.ToStored(resolved.Discount),
+            grand = Money.ToStored(grand), dtype = resolved.Type, dpercent = resolved.Percent,
+            dreason = string.IsNullOrWhiteSpace(request.Reason) ? null : request.Reason!.Trim(), dapprover = approvedBy,
+            user, treatmentId,
         }, tx);
         Tx.WritePayment(c, tx, "TREATMENT", treatmentId, grand, payment, user, at);
         c.Execute("UPDATE registration SET status = @s, updated_at = @now WHERE id = @rid",
             new { s = RegistrationStatus.Done, now, rid = head.RegistrationId }, tx);
         tx.Commit();
         return new PostResult(treatmentId, head.DocNo, warnings);
+    }
+
+    /// <summary>True when the active user maps to the built-in ADMIN role (K29/A10 checks go through here).</summary>
+    private static bool IsAdmin(SqliteConnection c, SqliteTransaction tx, string username) =>
+        string.Equals(
+            c.ExecuteScalar<string?>(
+                "SELECT r.code FROM app_user u JOIN role r ON r.id = u.role_id WHERE u.username = @username AND u.is_active = 1",
+                new { username }, tx),
+            RoleCodes.Admin, StringComparison.OrdinalIgnoreCase);
+
+    private sealed class AdminCred
+    {
+        public string RoleCode { get; set; } = "";
+        public string PasswordHash { get; set; } = "";
+        public string PasswordSalt { get; set; } = "";
+        public int PasswordIterations { get; set; }
+        public bool IsActive { get; set; }
+    }
+
+    /// <summary>Verifies the supplied credentials belong to an active ADMIN user (approval of an over-limit discount).</summary>
+    private static void RequireAdminCredential(SqliteConnection c, SqliteTransaction tx, string username, string password)
+    {
+        var row = c.QuerySingleOrDefault<AdminCred>("""
+            SELECT r.code AS RoleCode, u.password_hash AS PasswordHash, u.password_salt AS PasswordSalt,
+                   u.password_iterations AS PasswordIterations, u.is_active AS IsActive
+            FROM app_user u JOIN role r ON r.id = u.role_id WHERE u.username = @username
+            """, new { username }, tx);
+        if (row is null || !row.IsActive || !string.Equals(row.RoleCode, RoleCodes.Admin, StringComparison.OrdinalIgnoreCase))
+            throw new BusinessException("Persetujuan diskon harus dari user ADMIN yang aktif.");
+        if (!PasswordHasher.Verify(password ?? "", row.PasswordHash, row.PasswordSalt, row.PasswordIterations))
+            throw new BusinessException("Password ADMIN salah.");
     }
 
     public void Cancel(long treatmentId, string reason, bool allowPosted, string user)

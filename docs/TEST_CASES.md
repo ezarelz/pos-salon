@@ -160,11 +160,11 @@ INT-01 diperbarui: kini membuat database v1 sungguhan lalu meng-upgrade ke v3.
 
 | ID | Test | Hasil |
 |---|---|---|
-| M5A-01 | `quick_check`: database sehat terdeteksi **Ok** | — |
-| M5A-02 | File belum ada terdeteksi **Missing** (bukan error; DB baru dibuat normal) | — |
-| M5A-03 | File rusak (bukan SQLite) terdeteksi **Corrupt** | — |
-| M5A-04 | `FindLatestBackup`: memilih backup valid terbaru, melewati file `.db` yang bukan backup aplikasi | — |
-| M5A-05 | Recover: database rusak dipulihkan dari backup; file rusak disimpan sebagai cadangan; admin bisa login | — |
+| M5A-01 | `quick_check`: database sehat terdeteksi **Ok** | PASS |
+| M5A-02 | File belum ada terdeteksi **Missing** (bukan error; DB baru dibuat normal) | PASS |
+| M5A-03 | File rusak (bukan SQLite) terdeteksi **Corrupt** | PASS |
+| M5A-04 | `FindLatestBackup`: memilih backup valid terbaru, melewati file `.db` yang bukan backup aplikasi | PASS |
+| M5A-05 | Recover: database rusak dipulihkan dari backup; file rusak disimpan sebagai cadangan; admin bisa login | PASS |
 
 ## Verifikasi tambahan
 

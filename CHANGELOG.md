@@ -10,7 +10,7 @@ backup terbaru** (file rusak disimpan sebagai cadangan lebih dulu, bukan dihapus
 - **Desktop** `App.xaml.cs`: cek dijalankan sebelum database dibuka; dialog pulihkan/keluar. Tidak memerlukan login (kredensial ada di DB yang rusak).
 - Test baru M5A-01..05; UAT F-69..F-71.
 
-**Verifikasi:** _menunggu GitHub Actions_ (sandbox tidak dapat menjalankan test — akses nuget.org diblokir). Belum: UAT F-69..F-71 di Windows.
+**Verifikasi:** GitHub Actions (windows-latest): **98/98 test lolos** (termasuk M5A-01..05), build seluruh solution termasuk WPF 0 error. Belum: UAT F-69..F-71 di Windows.
 
 ## v2.0.1 — 2026-11-22
 

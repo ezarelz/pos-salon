@@ -392,7 +392,9 @@ public sealed class ShellViewModel : ViewModelBase
             ], _dialogs, () => [],
             x =>
             {
-                if (x is null) return new SaleEditorViewModel(_s, UserName);
+                if (x is null)
+                    return new SaleEditorViewModel(_s, UserName, Session.IsAdmin,
+                        info => AdminApprovalEditorViewModel.Request(_dialogs, _s.Auth, info));
                 var s = _s.Sales.Get(x.Id) ?? throw new BusinessException("Penjualan tidak ditemukan.");
                 return new DocumentDetailViewModel($"Penjualan {s.DocNo}", ReceiptLines(ReceiptBuilder.ForSale(s, _s.Branch.Get())),
                     s.Status == DocStatus.Posted ? () => PrintSale(s) : null);

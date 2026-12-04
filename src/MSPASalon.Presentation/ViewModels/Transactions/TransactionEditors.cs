@@ -132,7 +132,8 @@ public sealed class RegistrationEditorViewModel : EditorViewModel
             n++;
             if (l.ServiceId is null) { errors.Add($"Baris {n}: jasa belum dipilih."); continue; }
             if (l.EmployeeId is null) { errors.Add($"Baris {n}: capster belum dipilih."); continue; }
-            result.Add(new ServiceLineInput(l.ServiceId.Value, l.EmployeeId.Value));
+            if (l.PriceInputInvalid) { errors.Add($"Baris {n}: harga tidak valid (gunakan Rupiah bulat, mis. 50.000)."); continue; }
+            result.Add(new ServiceLineInput(l.ServiceId.Value, l.EmployeeId.Value, l.IsPriceEditable ? l.PriceOverride : null));
         }
         if (n == 0) errors.Add("Minimal satu jasa harus dipilih.");
         return result;
@@ -162,12 +163,16 @@ public sealed class SaleEditorViewModel : EditorViewModel
 {
     private readonly PresentationServices _s;
     private readonly string _user;
+    private readonly Func<string, AdminApproval?>? _requestApproval;
     private long _customerId;
     private string? _notes;
 
-    public SaleEditorViewModel(PresentationServices s, string user)
+    /// <param name="actorIsAdmin">ADMIN needs no approval for a discount above the cashier limit (K29).</param>
+    /// <param name="requestApproval">Shows the ADMIN approval dialog; returns null when cancelled.</param>
+    public SaleEditorViewModel(PresentationServices s, string user, bool actorIsAdmin = false, Func<string, AdminApproval?>? requestApproval = null)
     {
-        _s = s; _user = user;
+        _s = s; _user = user; _requestApproval = requestApproval;
+        HeaderDiscount = new DiscountInputViewModel(s.Branch.GetDiscountSettings(), actorIsAdmin, Changed);
         Customers = Lookups.Customers(s);
         _customerId = Lookups.DefaultCustomer(s);
         Picker = new ProductPicker(s.Products.GetAll().Where(p => p.IsActive && p.IsSellable).OrderBy(p => p.Name).ToList());
@@ -183,6 +188,8 @@ public sealed class SaleEditorViewModel : EditorViewModel
     public IReadOnlyList<Option<long>> Customers { get; }
     public ProductPicker Picker { get; }
     public PaymentViewModel Payment { get; }
+    /// <summary>Header discount on top of the line discounts (K32), applied to the net after line discounts.</summary>
+    public DiscountInputViewModel HeaderDiscount { get; }
     public ObservableCollection<ProductLineEditViewModel> Lines { get; } = [];
     public RelayCommand AddLineCommand { get; }
     public RelayCommand<ProductLineEditViewModel> RemoveLineCommand { get; }
@@ -190,8 +197,10 @@ public sealed class SaleEditorViewModel : EditorViewModel
     public string? Notes { get => _notes; set => SetProperty(ref _notes, value); }
 
     public decimal Subtotal => Lines.Sum(l => l.Gross);
-    public decimal DiscountTotal => Lines.Sum(l => Math.Min(l.Discount ?? 0, l.Gross));
-    public decimal Total => Lines.Sum(l => l.Total);
+    public decimal LineDiscount => Lines.Sum(l => Math.Min(l.Discount ?? 0, l.Gross));
+    public decimal NetAfterLines => Lines.Sum(l => l.Total);
+    public decimal DiscountTotal => LineDiscount + HeaderDiscount.Amount;
+    public decimal Total => Math.Max(0, NetAfterLines - HeaderDiscount.Amount);
     public string SubtotalText => Money.Format(Subtotal);
     public string DiscountTotalText => Money.Format(DiscountTotal);
     public string TotalText => Money.Format(Total);
@@ -199,6 +208,7 @@ public sealed class SaleEditorViewModel : EditorViewModel
 
     private void Changed()
     {
+        HeaderDiscount.BaseAmount = NetAfterLines;   // preview only; does not call back
         OnPropertyChanged(nameof(SubtotalText)); OnPropertyChanged(nameof(DiscountTotalText)); OnPropertyChanged(nameof(TotalText));
         Payment.AmountDue = Total;
     }
@@ -216,9 +226,20 @@ public sealed class SaleEditorViewModel : EditorViewModel
             var disc = input.Money(string.IsNullOrWhiteSpace(l.DiscountText) ? "0" : l.DiscountText, $"Diskon {l.Product.Name}");
             lines.Add(new SaleLineInput(l.Product.Id, qty, price, disc));
         }
+        var header = HeaderDiscount.Build(input);
         var pay = Payment.Build(input);
         input.ThrowIfAny();
-        Result = _s.Sales.Post(CustomerId, lines, Notes, pay, _user);
+
+        // K29: the total discount (lines + header) above the cashier limit needs an ADMIN.
+        AdminApproval? approval = null;
+        if (HeaderDiscount.NeedsApprovalFor(DiscountTotal, Subtotal))
+        {
+            approval = _requestApproval?.Invoke(
+                $"Total diskon Rp {Money.Format(DiscountTotal)} melebihi batas kasir {HeaderDiscount.Settings.CashierMaxPercent}% dari subtotal. " +
+                "Minta ADMIN memasukkan username dan password untuk menyetujui.");
+            if (approval is null) throw new BusinessException("Diskon di atas batas kasir belum disetujui ADMIN.");
+        }
+        Result = _s.Sales.Post(CustomerId, lines, Notes, pay, _user, header, approval);
     }
 }
 

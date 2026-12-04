@@ -1,5 +1,17 @@
 # Changelog
 
+## M5b-UI — tampilan diskon & edit harga — 2026-12-04
+
+Fitur diskon M5 kini **terlihat dan bisa dipakai** di aplikasi.
+
+- **Proses Treatment**: panel **Diskon** (Tanpa diskon / Persen dari dropdown / Nominal / **Total akhir**) dengan pratinjau potongan dan alasan opsional. Diskon di atas batas kasir memunculkan dialog **Persetujuan ADMIN** (username + password, dicek langsung di dialog). Kolom **harga jasa bisa diketik** oleh user ber-izin *Edit Harga Jasa saat Proses* (default ADMIN), mis. promo gratis = 0.
+- **Penjualan Produk**: diskon header di atas diskon per baris; total diskon di atas batas kasir minta persetujuan ADMIN.
+- **Pengaturan Salon**: bagian **Diskon** — pilihan persen dropdown dan batas diskon kasir.
+- Hak akses *Edit Harga Jasa saat Proses* muncul di Role & Hak Akses.
+- Test baru VM-M5-01..05; UAT F-72..F-79.
+
+**Verifikasi:** GitHub Actions (windows-latest): **117/117 test lolos** (termasuk VM-M5-01..05), build seluruh solution termasuk WPF 0 error. Tampilan harus dicek di Windows (UAT F-72..F-79).
+
 ## M5b-2 — edit harga baris & diskon header penjualan (backend) — 2026-12-04
 
 Melengkapi backend diskon M5; UI menyusul.

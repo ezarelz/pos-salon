@@ -87,16 +87,23 @@ public sealed class ServiceLineEditViewModel : ViewModelBase
     private readonly decimal? _snapshotPrice;
     private long? _serviceId;
     private long? _employeeId;
+    private string? _priceInput;
+    private decimal? _priceOverride;
 
     public ServiceLineEditViewModel(IReadOnlyList<Service> services, IReadOnlyList<Employee> capsters, Action changed,
-        long? serviceId = null, long? employeeId = null, decimal? snapshotPrice = null)
+        long? serviceId = null, long? employeeId = null, decimal? snapshotPrice = null, bool canEditPrice = false)
     {
         Services = services; Capsters = capsters; _changed = changed;
         _serviceId = serviceId; _employeeId = employeeId; _snapshotServiceId = serviceId; _snapshotPrice = snapshotPrice;
+        IsPriceEditable = canEditPrice;
     }
 
     public IReadOnlyList<Service> Services { get; }
     public IReadOnlyList<Employee> Capsters { get; }
+
+    /// <summary>K31: the price can be typed only on the treatment screen by a user with trans.editprice.</summary>
+    public bool IsPriceEditable { get; }
+    public bool IsPriceReadOnly => !IsPriceEditable;
 
     public long? ServiceId
     {
@@ -104,7 +111,9 @@ public sealed class ServiceLineEditViewModel : ViewModelBase
         set
         {
             if (!SetProperty(ref _serviceId, value)) return;
-            OnPropertyChanged(nameof(Price)); OnPropertyChanged(nameof(PriceText));
+            _priceInput = null;            // a different service starts again from its own price
+            _priceOverride = null;
+            RaisePrice();
             _changed();
         }
     }
@@ -116,11 +125,41 @@ public sealed class ServiceLineEditViewModel : ViewModelBase
     }
 
     /// <summary>Snapshot price for the original service of the line, otherwise the current master price.</summary>
-    public decimal Price => _serviceId is null ? 0
+    public decimal DefaultPrice => _serviceId is null ? 0
         : _serviceId == _snapshotServiceId && _snapshotPrice.HasValue ? _snapshotPrice.Value
         : Services.FirstOrDefault(s => s.Id == _serviceId)?.Price ?? 0;
 
+    /// <summary>The typed price when it differs from the default (promo/adjustment, K31), otherwise the default.</summary>
+    public decimal Price => _priceOverride ?? DefaultPrice;
+
     public string PriceText => Money.Format(Price);
+
+    /// <summary>Editable price text (only shown when <see cref="IsPriceEditable"/>).</summary>
+    public string PriceInput
+    {
+        get => _priceInput ?? Money.Format(DefaultPrice);
+        set
+        {
+            if (_priceInput == value) return;
+            _priceInput = value;
+            _priceOverride = Money.TryParse(value, out var p) && p >= 0 ? p : null;
+            OnPropertyChanged();
+            RaisePrice();
+            _changed();
+        }
+    }
+
+    /// <summary>Price sent to the service: null = keep the default (no edit).</summary>
+    public decimal? PriceOverride => _priceOverride is { } p && p != DefaultPrice ? p : null;
+
+    public bool IsPriceEdited => PriceOverride.HasValue;
+    public bool PriceInputInvalid => _priceInput is not null && _priceOverride is null;
+
+    private void RaisePrice()
+    {
+        foreach (var p in new[] { nameof(Price), nameof(PriceText), nameof(PriceInput), nameof(DefaultPrice), nameof(IsPriceEdited) })
+            OnPropertyChanged(p);
+    }
 }
 
 /// <summary>Product row with qty / price / discount text inputs (sale, purchase, adjustment).</summary>

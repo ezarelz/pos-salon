@@ -162,6 +162,7 @@ public sealed class BranchSettingsViewModel : PageViewModel
     private byte[]? _logo;
     private string _visitActiveText = "30", _visitInactiveText = "60";
     private bool _showLastVisit = true;
+    private string _discountPercentsText = "10, 25, 50", _cashierMaxText = "50";
 
     public BranchSettingsViewModel(IBranchService branch, IDialogService dialogs)
     {
@@ -188,6 +189,10 @@ public sealed class BranchSettingsViewModel : PageViewModel
     public string VisitInactiveText { get => _visitInactiveText; set => SetProperty(ref _visitInactiveText, value); }
     /// <summary>K24: show "terakhir datang …" on the registration screen.</summary>
     public bool ShowLastVisit { get => _showLastVisit; set => SetProperty(ref _showLastVisit, value); }
+    /// <summary>K28: percent choices of the discount dropdown, comma separated (e.g. "10, 25, 50").</summary>
+    public string DiscountPercentsText { get => _discountPercentsText; set => SetProperty(ref _discountPercentsText, value); }
+    /// <summary>K29: a cashier may give at most this percent of the subtotal without ADMIN approval.</summary>
+    public string CashierMaxText { get => _cashierMaxText; set => SetProperty(ref _cashierMaxText, value); }
     public string? StatusText { get => _status; private set => SetProperty(ref _status, value); }
     public RelayCommand SaveCommand { get; }
     public RelayCommand ChooseLogoCommand { get; }
@@ -239,6 +244,8 @@ public sealed class BranchSettingsViewModel : PageViewModel
         Logo = _branch.GetLogo();
         var v = _branch.GetVisitSettings();
         VisitActiveText = v.ActiveDays.ToString(); VisitInactiveText = v.InactiveDays.ToString(); ShowLastVisit = v.ShowLastVisitOnRegistration;
+        var d = _branch.GetDiscountSettings();
+        DiscountPercentsText = string.Join(", ", d.PercentOptions); CashierMaxText = d.CashierMaxPercent.ToString();
     }
 
     private void Save()
@@ -247,7 +254,19 @@ public sealed class BranchSettingsViewModel : PageViewModel
         {
             if (!int.TryParse(VisitActiveText?.Trim(), out var active) || !int.TryParse(VisitInactiveText?.Trim(), out var inactive))
                 throw new BusinessException("Batas hari kunjungan harus berupa angka bulat.");
+            var percents = new List<int>();
+            foreach (var part in (DiscountPercentsText ?? "").Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (!int.TryParse(part.Trim().TrimEnd('%'), out var pct))
+                    throw new BusinessException($"Pilihan persen diskon '{part}' bukan angka bulat. Contoh: 10, 25, 50");
+                percents.Add(pct);
+            }
+            if (!int.TryParse(CashierMaxText?.Trim().TrimEnd('%'), out var cashierMax))
+                throw new BusinessException("Batas diskon kasir harus berupa angka bulat 0–100.");
+            if (percents.Any(p => p is < 1 or > 100))
+                throw new BusinessException("Setiap pilihan persen diskon harus 1–100.");
             _branch.SaveVisitSettings(new MSPASalon.Core.Reports.VisitSettings(active, inactive, ShowLastVisit));
+            _branch.SaveDiscountSettings(new DiscountSettings(percents, cashierMax));
             _branch.Save(new Branch
             {
                 ShortName = ShortName, Name = Name, Address = Address, Phone = Phone,

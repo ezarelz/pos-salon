@@ -143,3 +143,11 @@ Hasil: ✔ / ✘ + catatan singkat.
 | F-66 | Produk stok 1, minimum 1 → buka Dashboard | Produk **tidak** tampil di "Stok di bawah minimum" | |
 | F-67 | Ubah minimum produk itu menjadi 2 → muat ulang Dashboard | Produk tampil: stok 1, minimum 2 | |
 | F-68 | Laporan Stok → filter "Di bawah minimum" | Isi sama dengan daftar Dashboard (produk minimum 0 tidak ikut) | |
+
+## M5a — Cek integritas database saat startup (K36) — uji dengan SALINAN database
+
+| ID | Test Step | Expected Result | Hasil |
+|---|---|---|---|
+| F-69 | Buka aplikasi normal (database sehat) | Langsung ke layar login, tanpa pesan apa pun | |
+| F-70 | Tutup aplikasi; rusak file `mspasalon.db` (mis. buka & simpan di Notepad pada **salinan**); pastikan ada backup di folder `backup`; buka aplikasi | Muncul pesan "Database rusak" + tawaran pulihkan backup terbaru (nama & tanggal). Pilih **Ya** → pesan berhasil + lokasi file rusak; aplikasi lanjut ke login; data kembali | |
+| F-71 | Ulangi F-70 tetapi kosongkan folder `backup` | Pesan "database rusak, tidak ada backup valid" + lokasi folder; aplikasi ditutup tanpa mengubah file | |

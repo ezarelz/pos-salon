@@ -156,6 +156,16 @@ INT-01 diperbarui: kini membuat database v1 sungguhan lalu meng-upgrade ke v3.
 | M4-14 | Restore: validasi file (bukan DB / bukan aplikasi ini / versi lebih baru), backup otomatis DB aktif, data kembali, backup versi lama dimigrasikan, audit | PASS |
 | VM-17 | Halaman Reset & Restore: tombol aktif hanya dengan password + 'RESET', konfirmasi akhir, hasil tampil; restore memicu login ulang | PASS |
 
+## M5a — Integritas database saat startup (K36)
+
+| ID | Test | Hasil |
+|---|---|---|
+| M5A-01 | `quick_check`: database sehat terdeteksi **Ok** | — |
+| M5A-02 | File belum ada terdeteksi **Missing** (bukan error; DB baru dibuat normal) | — |
+| M5A-03 | File rusak (bukan SQLite) terdeteksi **Corrupt** | — |
+| M5A-04 | `FindLatestBackup`: memilih backup valid terbaru, melewati file `.db` yang bukan backup aplikasi | — |
+| M5A-05 | Recover: database rusak dipulihkan dari backup; file rusak disimpan sebagai cadangan; admin bisa login | — |
+
 ## Verifikasi tambahan
 
 | Item | Hasil |

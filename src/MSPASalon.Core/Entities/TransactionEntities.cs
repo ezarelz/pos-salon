@@ -233,5 +233,23 @@ public sealed record PurchaseLineInput(long ProductId, decimal Qty, decimal Pric
 public sealed record AdjustmentLineInput(long ProductId, decimal Qty);
 public sealed record PaymentInput(long PaymentMethodId, decimal AmountReceived, string? Reference);
 
+/// <summary>How a header discount is entered (K26). Value meaning: Percent = 0–100, Nominal = Rupiah, Total = final total.</summary>
+public enum DiscountKind { None, Percent, Nominal, Total }
+
+/// <summary>Header discount request for a treatment or sale (K26–K30). Reason is optional (K30).</summary>
+public sealed record DiscountRequest(DiscountKind Kind, decimal Value, string? Reason = null)
+{
+    public static readonly DiscountRequest None = new(DiscountKind.None, 0);
+}
+
+/// <summary>ADMIN credentials supplied to approve a discount above the cashier limit (K29).</summary>
+public sealed record AdminApproval(string Username, string Password);
+
+/// <summary>Discount configuration (K28, K29), stored in app_setting. PercentOptions = dropdown choices.</summary>
+public sealed record DiscountSettings(IReadOnlyList<int> PercentOptions, int CashierMaxPercent)
+{
+    public static DiscountSettings Default => new([10, 25, 50], 50);
+}
+
 /// <summary>Result of posting a document.</summary>
 public sealed record PostResult(long Id, string DocNo, IReadOnlyList<string> Warnings);

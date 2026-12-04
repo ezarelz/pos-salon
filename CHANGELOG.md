@@ -1,5 +1,18 @@
 # Changelog
 
+## M5b-1 — diskon fleksibel treatment (backend) — 2026-12-04
+
+Dasar fitur diskon M5 (K26–K30) di sisi backend; UI menyusul di M5b-2.
+
+- **Migrasi 004** (skema v4): kolom diskon (`discount_type`, `discount_percent`, `discount_reason`, `discount_approved_by`) di `treatment` & `sale`; `header_discount` di `sale`; `list_price` di `treatment_line`. Menambah kolom saja, aman untuk database lama.
+- **Diskon fleksibel di Proses Treatment**: persen (dropdown), nominal, atau **total akhir** (diskon = subtotal − total). Disimpan sebagai nominal + tipe + persen.
+- **Batas diskon kasir** (default 50%): di atasnya perlu **persetujuan ADMIN** (password diverifikasi); ADMIN sebagai kasir tidak perlu persetujuan. Komisi tetap dari master (K20).
+- **Pengaturan diskon** (persen & batas kasir) di `app_setting`, dengan default 10/25/50% dan 50%.
+- Overload `Complete` baru dipakai UI; overload lama tetap ada (test & pemanggil lama tak berubah).
+- Test baru M5B-01..08; INT-01 diperbarui ke skema v4.
+
+**Verifikasi:** GitHub Actions (windows-latest): **106/106 test lolos** (termasuk M5B-01..08, INT-01 v4), build seluruh solution termasuk WPF 0 error. Belum ada UI diskon (M5b-2) dan belum diuji di Windows.
+
 ## M5a — cek integritas database saat startup (K36) — 2026-12-04
 
 Pencegahan dari kejadian database rusak (mis. file `.db` sempat dibuka & disimpan di editor teks). Saat aplikasi dibuka,

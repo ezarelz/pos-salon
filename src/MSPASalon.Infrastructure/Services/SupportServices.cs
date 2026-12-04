@@ -79,6 +79,43 @@ public sealed class BranchService(DbConnectionFactory db) : IBranchService
         tx.Commit();
     }
 
+    private const string KeyDiscPercents = "discount.percent_options", KeyDiscCashierMax = "discount.cashier_max_percent";
+
+    public MSPASalon.Core.Entities.DiscountSettings GetDiscountSettings()
+    {
+        using var c = db.Open();
+        var kv = c.Query<(string Key, string Value)>("SELECT key, value FROM app_setting WHERE key IN @keys",
+            new { keys = new[] { KeyDiscPercents, KeyDiscCashierMax } }).ToDictionary(x => x.Key, x => x.Value);
+        var def = MSPASalon.Core.Entities.DiscountSettings.Default;
+
+        var percents = def.PercentOptions;
+        if (kv.TryGetValue(KeyDiscPercents, out var raw))
+        {
+            var parsed = raw.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Select(s => int.TryParse(s, out var n) ? n : -1)
+                .Where(n => n is >= 1 and <= 100).Distinct().OrderBy(n => n).ToList();
+            if (parsed.Count > 0) percents = parsed;
+        }
+        var cashierMax = kv.TryGetValue(KeyDiscCashierMax, out var m) && int.TryParse(m, out var mp) && mp is >= 0 and <= 100
+            ? mp : def.CashierMaxPercent;
+        return new MSPASalon.Core.Entities.DiscountSettings(percents, cashierMax);
+    }
+
+    public void SaveDiscountSettings(MSPASalon.Core.Entities.DiscountSettings s)
+    {
+        var percents = (s.PercentOptions ?? []).Where(n => n is >= 1 and <= 100).Distinct().OrderBy(n => n).ToList();
+        if (percents.Count == 0)
+            throw new BusinessException("Pilihan persen diskon harus berisi minimal satu angka 1–100.");
+        if (s.CashierMaxPercent is < 0 or > 100)
+            throw new BusinessException("Batas diskon kasir harus 0–100%.");
+        using var c = db.Open();
+        using var tx = DbConnectionFactory.BeginWrite(c);
+        foreach (var (key, value) in new[] { (KeyDiscPercents, string.Join(",", percents)), (KeyDiscCashierMax, s.CashierMaxPercent.ToString()) })
+            c.Execute("INSERT INTO app_setting(key, value) VALUES (@key, @value) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                new { key, value }, tx);
+        tx.Commit();
+    }
+
     private static string? Clean(string? v) => string.IsNullOrWhiteSpace(v) ? null : v.Trim();
 }
 

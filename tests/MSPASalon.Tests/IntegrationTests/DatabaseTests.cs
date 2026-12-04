@@ -13,12 +13,12 @@ public sealed class DatabaseTests : IDisposable
     private readonly TestDatabase _db = new();
     public void Dispose() => _db.Dispose();
 
-    [Test("INT-01", "Migrasi: skema terbaru (v3) terbentuk, upgrade database v1 → v3 dengan backup otomatis sebelumnya, idempotent, foreign_keys ON, WAL")]
+    [Test("INT-01", "Migrasi: skema terbaru (v4) terbentuk, upgrade database v1 → v4 dengan backup otomatis sebelumnya, idempotent, foreign_keys ON, WAL")]
     public void MigrationCreatesSchema()
     {
         var init = new DatabaseInitializer(_db.App.Db, _db.Clock);
         var latest = DatabaseInitializer.LoadMigrations().Max(m => m.Version);
-        Assert.Equal(3, latest, "migrations 001 + 002 (logo nota) + 003 (laporan & audit)");
+        Assert.Equal(4, latest, "migrations 001 + 002 (logo nota) + 003 (laporan & audit) + 004 (diskon M5)");
         Assert.Equal(latest, init.CurrentVersion(), "schema version");
         init.Initialize();                                   // second run must be a no-op
         Assert.Equal(latest, init.CurrentVersion(), "schema version after re-init");
@@ -32,7 +32,7 @@ public sealed class DatabaseTests : IDisposable
             v1.Execute("UPDATE branch SET name = 'Salon Lama' WHERE id = 1");
         }
         var upgraded = new Infrastructure.AppServices(oldPath, _db.Clock);
-        Assert.Equal(3, new DatabaseInitializer(upgraded.Db, _db.Clock).CurrentVersion(), "v1 → v3");
+        Assert.Equal(4, new DatabaseInitializer(upgraded.Db, _db.Clock).CurrentVersion(), "v1 → v4");
         // Automatic backup of the v1 database before the upgrade (rilis); a fresh database is not backed up.
         var backups = Directory.GetFiles(Path.Combine(_db.Directory, "backup"), "*_sebelum-upgrade-v1.db");
         Assert.Equal(1, backups.Length, "backup before upgrade");

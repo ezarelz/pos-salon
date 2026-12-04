@@ -59,6 +59,10 @@ public interface IBranchService
     MSPASalon.Core.Reports.VisitSettings GetVisitSettings();
     /// <summary>Validates 1 ≤ ActiveDays &lt; InactiveDays ≤ 3650 (K23).</summary>
     void SaveVisitSettings(MSPASalon.Core.Reports.VisitSettings settings);
+    /// <summary>Discount percent choices and the cashier discount limit (K28, K29). Defaults 10/25/50% and 50%.</summary>
+    MSPASalon.Core.Entities.DiscountSettings GetDiscountSettings();
+    /// <summary>Validates each percent 1–100 (distinct) and 0 ≤ CashierMaxPercent ≤ 100.</summary>
+    void SaveDiscountSettings(MSPASalon.Core.Entities.DiscountSettings settings);
 }
 
 public interface IBackupService

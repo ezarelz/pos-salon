@@ -166,6 +166,19 @@ INT-01 diperbarui: kini membuat database v1 sungguhan lalu meng-upgrade ke v3.
 | M5A-04 | `FindLatestBackup`: memilih backup valid terbaru, melewati file `.db` yang bukan backup aplikasi | PASS |
 | M5A-05 | Recover: database rusak dipulihkan dari backup; file rusak disimpan sebagai cadangan; admin bisa login | PASS |
 
+## M5b-1 — Diskon fleksibel treatment (K26–K30)
+
+| ID | Test | Hasil |
+|---|---|---|
+| M5B-01 | Diskon persen 25%: diskon = round(subtotal×25%), tipe PERSEN, persen tersimpan, komisi tidak terpengaruh | PASS |
+| M5B-02 | Diskon **total akhir**: ketik total 50.000 dari 70.000 → diskon 20.000, tipe TOTAL, alasan tersimpan | PASS |
+| M5B-03 | Total akhir melebihi subtotal ditolak (K27) | PASS |
+| M5B-04 | Diskon kasir di atas 50% tanpa persetujuan ADMIN ditolak | PASS |
+| M5B-05 | Diskon kasir di atas batas dengan persetujuan ADMIN valid: lunas, penyetuju tercatat | PASS |
+| M5B-06 | Password ADMIN salah saat persetujuan ditolak | PASS |
+| M5B-07 | ADMIN sebagai kasir: diskon di atas batas tidak perlu persetujuan | PASS |
+| M5B-08 | Pengaturan diskon: default 10/25/50 & batas 50; simpan & baca ulang; nilai salah ditolak | PASS |
+
 ## Verifikasi tambahan
 
 | Item | Hasil |

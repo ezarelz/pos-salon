@@ -190,6 +190,16 @@ INT-01 diperbarui: kini membuat database v1 sungguhan lalu meng-upgrade ke v3.
 | M5B2-05 | Diskon header penjualan 25%: discount_total & grand benar, header_discount & tipe tersimpan, kembalian benar | PASS |
 | M5B2-06 | Diskon header penjualan di atas batas kasir butuh persetujuan ADMIN | PASS |
 
+## M5b-UI — Tampilan diskon & edit harga
+
+| ID | Test | Hasil |
+|---|---|---|
+| VM-M5-01 | Proses Treatment: diskon 25% dari dropdown → pratinjau & total benar, tersimpan PERSEN | — |
+| VM-M5-02 | Kasir: diskon di atas batas → dialog persetujuan ADMIN; batal = tidak tersimpan; password salah tetap di dialog; disetujui = LUNAS + penyetuju | — |
+| VM-M5-03 | Edit harga baris: ADMIN bisa ketik harga dan tersimpan (`list_price` = harga master); kasir tidak bisa | — |
+| VM-M5-04 | Penjualan: diskon header 10% di atas diskon baris → total & diskon benar, tersimpan | — |
+| VM-M5-05 | Pengaturan Salon: simpan pilihan persen & batas kasir; input salah ditolak | — |
+
 ## Verifikasi tambahan
 
 | Item | Hasil |

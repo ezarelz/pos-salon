@@ -151,3 +151,16 @@ Hasil: ✔ / ✘ + catatan singkat.
 | F-69 | Buka aplikasi normal (database sehat) | Langsung ke layar login, tanpa pesan apa pun | |
 | F-70 | Tutup aplikasi; rusak file `mspasalon.db` (mis. buka & simpan di Notepad pada **salinan**); pastikan ada backup di folder `backup`; buka aplikasi | Muncul pesan "Database rusak" + tawaran pulihkan backup terbaru (nama & tanggal). Pilih **Ya** → pesan berhasil + lokasi file rusak; aplikasi lanjut ke login; data kembali | |
 | F-71 | Ulangi F-70 tetapi kosongkan folder `backup` | Pesan "database rusak, tidak ada backup valid" + lokasi folder; aplikasi ditutup tanpa mengubah file | |
+
+## M5b — Diskon fleksibel & edit harga (uji dengan database uji)
+
+| ID | Test Step | Expected Result | Hasil |
+|---|---|---|---|
+| F-72 | ADMIN: Proses Treatment → Diskon: Persen 25% | Diskon & Total terhitung otomatis; Selesai & Bayar → LUNAS | |
+| F-73 | Diskon: Total akhir → ketik total lebih kecil dari subtotal | Diskon = subtotal − total; total > subtotal ditandai salah dan ditolak | |
+| F-74 | Login KASIR → diskon di atas 50% → Selesai & Bayar | Muncul dialog Persetujuan ADMIN; password salah ditolak; benar → LUNAS | |
+| F-75 | ADMIN: ubah harga baris jasa (mis. promo 0) → Selesai & Bayar | Total sesuai harga baru; komisi capster tetap penuh (Laporan Komisi) | |
+| F-76 | Login KASIR → Proses Treatment | Kolom harga jasa tidak bisa diketik | |
+| F-77 | Penjualan Produk → Diskon header 10% | Total & diskon benar; di atas batas kasir minta persetujuan ADMIN | |
+| F-78 | Pengaturan Salon → Diskon: pilihan "5, 15, 30", batas 40 → Simpan → buka Proses Treatment | Dropdown persen 5/15/30%; batas persetujuan 40% | |
+| F-79 | Mode gelap + layar sempit (1280×720 skala 150%) di Proses Treatment | Panel diskon terbaca; tombol Selesai & Bayar tetap terlihat | |

@@ -444,6 +444,44 @@
         </Border>
     </DataTemplate>
 
+    <!-- ================================================================== M5: header discount (treatment & sale) -->
+    <DataTemplate DataType="{x:Type tx:DiscountInputViewModel}">
+        <Border Style="{StaticResource Card}" Padding="14,10">
+            <c:FormPanel ColumnMinWidth="180" MaxColumns="3">
+                <StackPanel>
+                    <TextBlock Text="Diskon" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding Kinds}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Kind}" />
+                </StackPanel>
+                <StackPanel Visibility="{Binding IsPercent, Converter={x:Static conv:Conv.BoolToVisibility}}">
+                    <TextBlock Text="Persen" Style="{StaticResource FieldLabel}" />
+                    <ComboBox ItemsSource="{Binding Percents}" DisplayMemberPath="Label" SelectedValuePath="Value" SelectedValue="{Binding Percent}" />
+                </StackPanel>
+                <StackPanel Visibility="{Binding IsAmount, Converter={x:Static conv:Conv.BoolToVisibility}}">
+                    <TextBlock Text="{Binding ValueLabel}" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding ValueText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberTextBox}" />
+                </StackPanel>
+                <StackPanel Visibility="{Binding HasDiscount, Converter={x:Static conv:Conv.BoolToVisibility}}">
+                    <TextBlock Text="Alasan (opsional)" Style="{StaticResource FieldLabel}" />
+                    <TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" MaxLength="100" />
+                </StackPanel>
+                <TextBlock c:FormPanel.IsFullRow="True" Text="{Binding SummaryText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                           Visibility="{Binding HasDiscount, Converter={x:Static conv:Conv.BoolToVisibility}}">
+                    <TextBlock.Style>
+                        <Style TargetType="TextBlock">
+                            <Setter Property="Foreground" Value="{DynamicResource MutedTextBrush}" />
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsWarning}" Value="True">
+                                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </TextBlock.Style>
+                </TextBlock>
+            </c:FormPanel>
+        </Border>
+    </DataTemplate>
+
     <!-- one service + capster row (registration editor and treatment page) -->
     <DataTemplate x:Key="ServiceLineRow">
         <Grid Margin="0,0,0,6">
@@ -457,7 +495,11 @@
                       SelectedValue="{Binding ServiceId}" Margin="0,0,6,0" ToolTip="Jasa" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding Capsters}" DisplayMemberPath="Name" SelectedValuePath="Id"
                       SelectedValue="{Binding EmployeeId}" Margin="0,0,6,0" ToolTip="Capster" />
-            <TextBlock Grid.Column="2" Text="{Binding PriceText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0" />
+            <TextBlock Grid.Column="2" Text="{Binding PriceText}" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,6,0"
+                       Visibility="{Binding IsPriceReadOnly, Converter={x:Static conv:Conv.BoolToVisibility}}" />
+            <TextBox Grid.Column="2" Text="{Binding PriceInput, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberTextBox}"
+                     Margin="0,0,6,0" ToolTip="Harga jasa (bisa diubah, mis. promo gratis = 0)"
+                     Visibility="{Binding IsPriceEditable, Converter={x:Static conv:Conv.BoolToVisibility}}" />
             <Button Grid.Column="3" Style="{StaticResource IconButton}" Content="&#xE74D;" ToolTip="Hapus baris"
                     Command="{Binding DataContext.RemoveLineCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                     CommandParameter="{Binding}" />
@@ -585,9 +627,11 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
+            <ContentControl Content="{Binding HeaderDiscount}" Margin="0,6,0,0" Focusable="False" />
             <WrapPanel HorizontalAlignment="Right" Margin="0,6,0,12">
                 <TextBlock Margin="0,0,20,0"><Run Text="Subtotal Rp " /><Run Text="{Binding SubtotalText, Mode=OneWay}" /></TextBlock>
-                <TextBlock><Run Text="Diskon Rp " /><Run Text="{Binding DiscountTotalText, Mode=OneWay}" /></TextBlock>
+                <TextBlock Margin="0,0,20,0"><Run Text="Diskon Rp " /><Run Text="{Binding DiscountTotalText, Mode=OneWay}" /></TextBlock>
+                <TextBlock FontWeight="SemiBold"><Run Text="Total Rp " /><Run Text="{Binding TotalText, Mode=OneWay}" /></TextBlock>
             </WrapPanel>
             <ContentControl Content="{Binding Payment}" Focusable="False" />
         </StackPanel>
@@ -719,6 +763,21 @@
             <TextBlock Text="Alasan pembatalan *" Style="{StaticResource FieldLabel}" />
             <TextBox Text="{Binding Reason, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource MultiLineTextBox}" MaxLength="200" />
         </StackPanel>
+    </DataTemplate>
+
+    <!-- ================================================================== M5: ADMIN approval for a large discount -->
+    <DataTemplate DataType="{x:Type tx:AdminApprovalEditorViewModel}">
+        <c:FormPanel MaxColumns="1">
+            <TextBlock Text="{Binding Info}" Style="{StaticResource HintText}" />
+            <StackPanel>
+                <TextBlock Text="Username ADMIN *" Style="{StaticResource FieldLabel}" />
+                <TextBox Text="{Binding Username, UpdateSourceTrigger=PropertyChanged}" MaxLength="50" />
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Password ADMIN *" Style="{StaticResource FieldLabel}" />
+                <PasswordBox c:PasswordBoxAssistant.BoundPassword="{Binding Password, Mode=TwoWay}" />
+            </StackPanel>
+        </c:FormPanel>
     </DataTemplate>
 
     <!-- ================================================================== Document / receipt view -->

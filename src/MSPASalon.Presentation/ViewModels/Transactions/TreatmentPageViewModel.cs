@@ -19,7 +19,6 @@ public sealed class TreatmentPageViewModel : PageViewModel
     private readonly Action<Treatment> _printReceipt;
     private Registration? _selected;
     private Treatment? _treatment;
-    private string _discountText = "0";
     private bool _linesDirty;
     private bool _loading;
     private List<Service> _services = [];
@@ -29,11 +28,12 @@ public sealed class TreatmentPageViewModel : PageViewModel
     {
         _s = s; _dialogs = dialogs; _session = session; _printReceipt = printReceipt;
         Payment = new PaymentViewModel(s.PaymentMethods.GetAll());
+        DiscountInput = new DiscountInputViewModel(s.Branch.GetDiscountSettings(), session.IsAdmin, RaiseTotals);
         StartCommand = new RelayCommand(Start, () => IsWaiting && CanWork);
         CompleteCommand = new RelayCommand(Complete, () => IsInProcess && CanWork);
         CancelCommand = new RelayCommand(Cancel, () => (IsWaiting || IsInProcess) && CanWork);
         SaveLinesCommand = new RelayCommand(SaveLines, () => IsInProcess && _linesDirty && CanWork);
-        AddLineCommand = new RelayCommand(() => { Lines.Add(new ServiceLineEditViewModel(_services, _capsters, LinesChanged)); LinesChanged(); },
+        AddLineCommand = new RelayCommand(() => { Lines.Add(NewLine()); LinesChanged(); },
             () => IsInProcess && CanWork);
         RemoveLineCommand = new RelayCommand<ServiceLineEditViewModel>(l => { if (l is not null) { Lines.Remove(l); LinesChanged(); } });
         RefreshCommand = new RelayCommand(Refresh);
@@ -43,11 +43,15 @@ public sealed class TreatmentPageViewModel : PageViewModel
     public override string Title => "Proses Treatment";
     public override string Key => "trans:treatment";
     public bool CanWork => _session.Can(Permissions.TransTreatment);
+    /// <summary>K31/A10: the price of a service line can be typed (default ADMIN only).</summary>
+    public bool CanEditPrice => _session.Can(Permissions.TransEditPrice);
 
     public ObservableCollection<Registration> Queue { get; } = [];
     public ObservableCollection<ServiceLineEditViewModel> Lines { get; } = [];
     public ObservableCollection<BackflushItem> Backflush { get; } = [];
     public PaymentViewModel Payment { get; }
+    /// <summary>Header discount: none / percent / nominal / final total (K26–K30).</summary>
+    public DiscountInputViewModel DiscountInput { get; }
 
     public RelayCommand StartCommand { get; }
     public RelayCommand CompleteCommand { get; }
@@ -80,16 +84,23 @@ public sealed class TreatmentPageViewModel : PageViewModel
 
     public string? NotesText => _selected?.Notes;
 
+    /// <summary>Shortcut for a nominal discount (kept for callers/tests that type an amount directly).</summary>
     public string DiscountText
     {
-        get => _discountText;
-        set { if (SetProperty(ref _discountText, value)) RaiseTotals(); }
+        get => DiscountInput.Kind == DiscountKind.None ? "0" : DiscountInput.ValueText;
+        set
+        {
+            DiscountInput.Kind = string.IsNullOrWhiteSpace(value) || value.Trim() == "0" ? DiscountKind.None : DiscountKind.Nominal;
+            DiscountInput.ValueText = value ?? "";
+            OnPropertyChanged();
+        }
     }
 
     public decimal Subtotal => IsInProcess ? Lines.Sum(l => l.Price) : _selected?.Total ?? 0;
-    public decimal Discount => Money.TryParse(_discountText, out var d) ? d : 0;
+    public decimal Discount => DiscountInput.Amount;
     public decimal Total => Math.Max(0, Subtotal - Discount);
     public string SubtotalText => Money.Format(Subtotal);
+    public string DiscountAmountText => Money.Format(Discount);
     public string TotalText => Money.Format(Total);
     public bool LinesDirty => _linesDirty;
 
@@ -121,13 +132,13 @@ public sealed class TreatmentPageViewModel : PageViewModel
             Lines.Clear();
             Backflush.Clear();
             _linesDirty = false;
-            _discountText = "0";
+            DiscountInput.Reset();
             Payment.ReceivedText = "";
             Payment.Reference = null;
             Treatment = _selected?.Status == RegistrationStatus.InProcess ? _s.Treatments.GetByRegistration(_selected.Id) : null;
             if (Treatment is not null)
                 foreach (var l in Treatment.Lines)
-                    Lines.Add(new ServiceLineEditViewModel(_services, _capsters, LinesChanged, l.ServiceId, l.EmployeeId, l.Price));
+                    Lines.Add(new ServiceLineEditViewModel(_services, _capsters, LinesChanged, l.ServiceId, l.EmployeeId, l.Price, CanEditPrice));
         }
         finally
         {
@@ -160,10 +171,14 @@ public sealed class TreatmentPageViewModel : PageViewModel
         OnPropertyChanged(nameof(HasShortage));
     }
 
+    private ServiceLineEditViewModel NewLine() => new(_services, _capsters, LinesChanged, canEditPrice: CanEditPrice);
+
     private void RaiseTotals()
     {
+        DiscountInput.BaseAmount = Subtotal;   // preview only; does not call back
         OnPropertyChanged(nameof(Subtotal)); OnPropertyChanged(nameof(SubtotalText));
-        OnPropertyChanged(nameof(Discount)); OnPropertyChanged(nameof(Total)); OnPropertyChanged(nameof(TotalText));
+        OnPropertyChanged(nameof(Discount)); OnPropertyChanged(nameof(DiscountAmountText));
+        OnPropertyChanged(nameof(Total)); OnPropertyChanged(nameof(TotalText));
         Payment.AmountDue = Total;
     }
 
@@ -204,16 +219,28 @@ public sealed class TreatmentPageViewModel : PageViewModel
     {
         if (_treatment is null) return;
         var input = new InputErrors();
-        var discount = input.Money(string.IsNullOrWhiteSpace(DiscountText) ? "0" : DiscountText, "Diskon");
+        var discount = DiscountInput.Build(input);
         var pay = Payment.Build(input);
         try
         {
             input.ThrowIfAny();
             var question = $"Selesaikan treatment {_treatment.DocNo} dan terima pembayaran {Money.Format(Total)} ({Payment.SelectedMethod?.Name})?";
+            if (Discount > 0) question += $"{Environment.NewLine}Diskon Rp {Money.Format(Discount)} dari subtotal Rp {Money.Format(Subtotal)}.";
             if (HasShortage) question += $"{Environment.NewLine}{Environment.NewLine}Perhatian: stok sebagian bahan tidak cukup dan akan menjadi minus.";
             if (!_dialogs.Confirm(question, "Selesai & Bayar")) return;
+
+            // K29: discount above the cashier limit → an ADMIN enters username & password.
+            AdminApproval? approval = null;
+            if (DiscountInput.NeedsApproval)
+            {
+                approval = AdminApprovalEditorViewModel.Request(_dialogs, _s.Auth,
+                    $"Diskon Rp {Money.Format(Discount)} melebihi batas kasir {DiscountInput.Settings.CashierMaxPercent}% dari subtotal. " +
+                    "Minta ADMIN memasukkan username dan password untuk menyetujui.");
+                if (approval is null) return;
+            }
+
             if (_linesDirty) PersistLines();
-            var result = _s.Treatments.Complete(_treatment.Id, discount, pay, User);
+            var result = _s.Treatments.Complete(_treatment.Id, discount, pay, User, approval);
             var done = _s.Treatments.Get(result.Id)!;
             var msg = $"Treatment {result.DocNo} LUNAS.";
             if (done.Payment is { IsCash: true } p) msg += $"{Environment.NewLine}Kembalian: Rp {Money.Format(p.ChangeAmount)}";

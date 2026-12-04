@@ -295,6 +295,17 @@
                             <CheckBox IsChecked="{Binding ShowLastVisit}" Content="Tampilkan &quot;terakhir datang&quot; saat memilih customer di Registrasi" />
                             <TextBlock Style="{StaticResource HintText}" Text="Di antara kedua batas = 'Perlu diingatkan' pada Laporan Kunjungan Customer." />
                         </StackPanel>
+                        <TextBlock c:FormPanel.IsFullRow="True" Text="Diskon" Style="{StaticResource SectionTitle}" Margin="0,8,0,0" />
+                        <StackPanel>
+                            <TextBlock Text="Pilihan persen diskon (pisahkan dengan koma)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding DiscountPercentsText, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="Batas diskon kasir tanpa persetujuan ADMIN (%)" Style="{StaticResource FieldLabel}" />
+                            <TextBox Text="{Binding CashierMaxText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberTextBox}" MaxLength="3" />
+                        </StackPanel>
+                        <TextBlock c:FormPanel.IsFullRow="True" Style="{StaticResource HintText}"
+                                   Text="Diskon di atas batas (persen dari subtotal) memerlukan username &amp; password ADMIN. ADMIN sendiri tidak dibatasi." />
                     </c:FormPanel>
                 </StackPanel>
             </ScrollViewer>
@@ -450,13 +461,14 @@
                                     </StackPanel>
                                     <StackPanel>
                                         <TextBlock Text="Diskon (Rp)" Style="{StaticResource FieldLabel}" />
-                                        <TextBox Text="{Binding DiscountText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource NumberTextBox}" />
+                                        <TextBox Text="{Binding DiscountAmountText, Mode=OneWay}" IsReadOnly="True" Focusable="False" Style="{StaticResource NumberTextBox}" />
                                     </StackPanel>
                                     <StackPanel>
                                         <TextBlock Text="Total (Rp)" Style="{StaticResource FieldLabel}" />
                                         <TextBox Text="{Binding TotalText, Mode=OneWay}" IsReadOnly="True" Focusable="False" Style="{StaticResource NumberTextBox}" FontWeight="SemiBold" />
                                     </StackPanel>
                                 </c:FormPanel>
+                                <ContentControl Content="{Binding DiscountInput}" Margin="0,10,0,0" Focusable="False" />
                                 <ContentControl Content="{Binding Payment}" Margin="0,10,0,0" Focusable="False" />
                             </StackPanel>
 

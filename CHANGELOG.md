@@ -9,6 +9,8 @@
   dari `DispatcherTimer` 30 detik di `MainWindow`.
 - Test VM-DUR-01; UAT F-80.
 
+**Verifikasi:** GitHub Actions (windows-latest): **118/118 test lolos**, build seluruh solution termasuk WPF berhasil. Tampilan dicek di Windows (UAT F-80).
+
 ## Docs — BUSINESS_RULES v0.8.1: DP (M5c) ditunda — 2026-12-05
 
 DP belum diberlakukan di salon; pemilik menghitung DP manual di luar sistem. Keputusan **K39**: seluruh aturan DP

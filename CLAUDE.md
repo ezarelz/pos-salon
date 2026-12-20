@@ -21,8 +21,10 @@ Riwayat perubahan: `CHANGELOG.md`. Daftar test: `docs/TEST_CASES.md`.
   **v2.0.1** (K38 stok < minimum). **M5a** (cek integritas DB saat dibuka), **M5b** (diskon persen/nominal/total akhir,
   batas kasir + persetujuan ADMIN, edit harga baris `trans.editprice`, diskon header penjualan; migrasi 004, skema v4).
   M5c (DP) **DITUNDA** (K39). Durasi treatment ter-update otomatis (`PageViewModel.OnClockTick`).
-- Sedang: **M6 — Tampilan** (`docs/DESIGN_SYSTEM.md`): M6a palet teal + komponen; berikutnya M6b sidebar bergrup,
-  M6c workspace/Proses & Bayar. Navigasi tetap multi-tab (DS2). Rilis v2.1.0 ditunda, dirilis bersama M6.
+  **M6a + M6b** (PR #14, `docs/DESIGN_SYSTEM.md` DS5–DS7): komponen, palet Dusty Mauve, sidebar multi-expand 240/56 dengan
+  flyout ringkas & profil (`Presentation/ViewModels/Navigation.cs`, `Desktop/Controls/NavControls.cs`). Navigasi tetap multi-tab (DS2).
+- Berikutnya: rilis **v2.1.0** (M5 + M6a/M6b); lalu M6c (workspace & Proses & Bayar) — tanyakan pengguna dulu.
+- Diketahui (belum diperbaiki): memilih ulang tab Proses Treatment memanggil `Refresh()` sehingga diskon yang belum disimpan hilang.
 
 ## Stack & struktur
 - .NET 10 LTS (`global.json` SDK 10.0.x), C# 12, WPF, SQLite (Microsoft.Data.Sqlite 10.0.14), Dapper 2.1.35, CommunityToolkit.Mvvm 8.2.2 (tanpa source generator).

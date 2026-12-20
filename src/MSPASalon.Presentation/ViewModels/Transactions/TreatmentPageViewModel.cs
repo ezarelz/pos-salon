@@ -79,8 +79,18 @@ public sealed class TreatmentPageViewModel : PageViewModel
 
     public string StatusText => _selected is null ? ""
         : IsWaiting ? $"MENUNGGU sejak {_selected.RegAt:HH:mm}"
-        : _treatment is not null ? $"DIKERJAKAN · mulai {_treatment.TimeIn:HH:mm} ({(int)(_s.Clock.Now - _treatment.TimeIn).TotalMinutes} menit)"
+        : _treatment is not null ? $"DIKERJAKAN · mulai {_treatment.TimeIn:HH:mm} ({FormatElapsed(_s.Clock.Now - _treatment.TimeIn)})"
         : _selected.Status;
+
+    /// <summary>"0 menit", "45 menit", "1 jam 5 menit"; a clock set backwards shows 0.</summary>
+    public static string FormatElapsed(TimeSpan elapsed)
+    {
+        var minutes = Math.Max(0, (int)elapsed.TotalMinutes);
+        return minutes < 60 ? $"{minutes} menit" : $"{minutes / 60} jam {minutes % 60} menit";
+    }
+
+    /// <summary>Keeps the elapsed duration in <see cref="StatusText"/> current while the tab is open.</summary>
+    public override void OnClockTick() => OnPropertyChanged(nameof(StatusText));
 
     public string? NotesText => _selected?.Notes;
 

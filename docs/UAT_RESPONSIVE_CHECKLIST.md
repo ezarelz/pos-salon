@@ -164,3 +164,4 @@ Hasil: ✔ / ✘ + catatan singkat.
 | F-77 | Penjualan Produk → Diskon header 10% | Total & diskon benar; di atas batas kasir minta persetujuan ADMIN | |
 | F-78 | Pengaturan Salon → Diskon: pilihan "5, 15, 30", batas 40 → Simpan → buka Proses Treatment | Dropdown persen 5/15/30%; batas persetujuan 40% | |
 | F-79 | Mode gelap + layar sempit (1280×720 skala 150%) di Proses Treatment | Panel diskon terbaca; tombol Selesai & Bayar tetap terlihat | |
+| F-80 | Proses Treatment → Mulai, biarkan tab terbuka ±2 menit | Durasi "(x menit)" bertambah sendiri tanpa klik Muat ulang | |

@@ -17,6 +17,12 @@ public abstract class PageViewModel : ViewModelBase
 
     /// <summary>Called when the tab is (re)activated.</summary>
     public virtual void Refresh() { }
+
+    /// <summary>
+    /// Called periodically (about every 30 s) by the shell for the visible tab, so time-based text such as an
+    /// elapsed duration stays current. Must only re-raise computed properties: no reload, no lost input.
+    /// </summary>
+    public virtual void OnClockTick() { }
 }
 
 public sealed record Option<T>(T Value, string Label)

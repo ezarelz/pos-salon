@@ -1,5 +1,36 @@
 # Changelog
 
+## M6b — navigasi sidebar + palet Dusty Mauve (tampilan) — 2026-12-20
+
+Tahap kedua **M6 — Tampilan** (`docs/DESIGN_SYSTEM.md` DS6–DS7), masuk bersama M6a lewat PR #14. Tidak ada perubahan
+database, aturan bisnis, izin, atau arsitektur multi-tab.
+
+- **Sidebar baru** (240 ↔ 56 DIP): Dashboard langsung; grup **Operasional · Master Data · Inventori · Keuangan ·
+  Laporan · Pengaturan** dengan header yang bisa diklik (ikon kiri, chevron kanan). Pengaturan di bawah dekat profil,
+  ikut tergulir saat jendela pendek.
+- **Multi-expand** (DS7): beberapa grup boleh terbuka; grup hanya tertutup lewat klik header-nya sendiri. Pindah
+  tab/menu/Dashboard tidak menutup grup; grup milik tab aktif dibuka bila tertutup. Status grup tetap setelah sidebar
+  diciutkan lalu dilebarkan.
+- **Mode ringkas**: ikon + tooltip, flyout berlabel per grup (Escape / klik luar menutup, fokus kembali).
+- **Flyout profil**: nama & peran, Mode Terang/Gelap, Ganti Password, Logout. **Backup Database** dan **Import Data
+  Lama** pindah ke grup Pengaturan. Lima baris utilitas permanen dihapus.
+- Pengelompokan & label: Rekap Kas Harian, Pendapatan, Komisi Capster → **Keuangan**; label "Data Customer",
+  "Data Jasa & Resep Bahan", "Data Produk", "Data Karyawan / Capster", "Data Supplier", "Penyesuaian Stok",
+  "Manajemen Pengguna". Kunci tujuan dan izin tidak berubah.
+- **Palet Dusty Mauve** menggantikan teal M6a (terang & gelap plum charcoal) lewat token bersama; status dokumen memakai
+  `StatusTextBrush`; token sidebar baru (`NavChildTextBrush`, `NavIconBrush`, `NavSelected*`, `NavIndicatorBrush`,
+  `NavPressedBrush`, `FocusBrush`).
+- Registrasi: label catatan menjadi "Catatan (cth. sudah dp/belum/lain-nya)".
+- Teknis: `Presentation/ViewModels/Navigation.cs` (`NavItem`, `NavGroup`), `Desktop/Controls/NavControls.cs`
+  (`NavRowButton` + automation peer expand/collapse, `NavBehaviors`), `ShellViewModel`, `MainWindow.xaml`, `Theme.xaml`.
+  `.gitignore` mengabaikan `.claude/`.
+- Test VM-NAV-01..05; UAT F-85..F-91.
+
+**Verifikasi:** GitHub Actions (windows-latest) pada PR #14: **123/123 test lolos**, build seluruh solution termasuk WPF
+0 warning. Smoke test di Windows lewat UI Automation (multi-expand, pindah tab/Dashboard, ciut–lebar, tutup grup lewat
+header). Belum diuji di aplikasi: flyout Escape/klik luar, navigasi keyboard, login KASIR, ganti tema, jendela pendek
+(UAT F-87..F-91).
+
 ## M6a — palet teal + komponen (tampilan) — 2026-12-20
 
 Tahap pertama **M6 — Tampilan** (`docs/DESIGN_SYSTEM.md`). Hanya tampilan; tidak ada perubahan data, aturan bisnis,
@@ -16,6 +47,7 @@ atau ViewModel.
 - Keputusan **DS2 dikoreksi** (tetap multi-tab) dan **DS5** (pemetaan token, varian warna semantik untuk kontras) di
   DESIGN_SYSTEM.
 - UAT F-81..F-84.
+- *Catatan:* palet teal tahap ini diganti Dusty Mauve di M6b sebelum dirilis; M6a dan M6b masuk bersama (PR #14).
 
 ## Perbaikan — durasi treatment ter-update otomatis — 2026-12-20
 

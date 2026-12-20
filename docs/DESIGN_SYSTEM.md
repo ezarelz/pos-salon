@@ -1,6 +1,8 @@
 # POS Salon — Design System (acuan tampilan)
 
-> **Status:** acuan untuk milestone **M6 — Tampilan**. M6a (palet + komponen) dikerjakan 20 Des 2026; M6b–M6c belum.
+> **Status:** acuan untuk milestone **M6 — Tampilan**. M6a (komponen) dan M6b (navigasi + palet Dusty Mauve) selesai
+> 20 Des 2026 (PR #14); M6c belum. **DS6–DS7 (§8) menggantikan warna teal §3, sidebar 250/64 §5.B, dan label grup statis**;
+> teks lama dibiarkan sebagai riwayat.
 > Dokumen ini adalah **sumber kebenaran visual**. Perubahan tampilan mengikuti dokumen ini,
 > bukan diputuskan diam-diam. Aturan teknis WPF/XAML tetap tunduk pada `CLAUDE.md` dan `TECHNICAL_ARCHITECTURE.md`.
 > Aturan bisnis (diskon, DP, dsb.) ada di `BUSINESS_RULES.md`, bukan di sini.
@@ -28,6 +30,8 @@ terlalu luas, tipografi terlalu besar, dan kesan landing page / dashboard web ge
 - Layout menyesuaikan ukuran jendela (lihat keputusan responsivitas di §8).
 
 ## 3. Sistem Warna
+
+> **Riwayat — diganti DS6 (M6b).** Aksen teal di bawah adalah keputusan 3 Des yang dipakai M6a. Palet yang berlaku: tabel DS6 di §8. Warna semantik tetap DS5a.
 
 **Primary (Teal) — identitas, menu aktif, tombol utama, informasi penting.**
 
@@ -93,9 +97,11 @@ Angka keuangan harus jelas; format Rupiah tanpa desimal (mis. `Rp85.000`).
 ## 5. Layout Global
 
 ### A. Title Bar
-Judul "POS SALON — KASIR SALON", warna teal gelap, tombol minimize/maximize/close standar Windows.
+Judul "POS SALON — KASIR SALON", tombol tombol minimize/maximize/close standar Windows.
 
 ### B. Sidebar (navigasi utama)
+
+> **Riwayat — diganti DS6 & DS7 (M6b).** Berlaku: lebar 240/56 DIP, grup accordion multi-expand, utilitas di Pengaturan & flyout profil. Ketentuan di bawah adalah keputusan 3 Des.
 Sidebar vertikal permanen, dapat di-scroll. Lebar **250 px** (expanded) / **64 px** (collapsed).
 Bagian logo: ikon salon + teks "POS SALON" (16–18 px, compact).
 
@@ -149,6 +155,33 @@ Menyesuaikan §9 ke kondisi aplikasi sekarang. **Bagian ini mengalahkan §9 bila
 | DS3 | **Responsivitas** | **Tidak terikat** aturan 1280×720 / 853×440 secara kaku. Sesuaikan praktis; sidebar tetap bisa collapse, tetapi pengujian resolusi terkecil tidak diwajibkan. |
 | DS4 | **Grup, chevron & izin** | Tetap seperti aturan sekarang: menu/grup tanpa izin tidak ditampilkan; grup yang seluruh submenunya tak berizin ikut tersembunyi. |
 | DS5 | **Pemetaan token (M6a)** | Hex §3 dipakai apa adanya untuk teal, netral, dan dark mode. Penyesuaian agar teks tetap kontras ≥ 4,5:1: (a) warna semantik untuk **teks** memakai varian lebih gelap — Success `#1B7F52`, Warning `#8A5A00`, Danger `#B23A3A`, Info `#2B6F99` — karena hex §3 (mis. Warning `#D99A32` = 2,4:1 di putih) terlalu terang untuk teks; (b) teal **dark mode** `#4DB6B3` dengan teks tombol gelap `#0B1F1F` (§3 tidak menetapkan teal gelap); (c) sidebar memakai **surface** (putih / `#202A2E`) dengan garis batas kanan; indikator menu aktif menyusul di M6b. Asumsi — dapat diganti bila pengguna memilih lain. |
+| DS6 | **Navigasi & palet M6b** (20 Des 2026; menggantikan aksen teal DS5c, ukuran sidebar 250/64 dan label grup statis §5.B) | **Palet Hybrid Fluent "Dusty Mauve"**, mode gelap plum charcoal (tabel di bawah). Seluruh aksen (tombol utama, fokus, tab aktif, indikator) lewat token bersama; status dokumen memakai `StatusTextBrush` sendiri (tidak lagi brush primary); warna semantik tetap mengikuti DS5a. **Sidebar** 240 ↔ 56 DIP: header (☰ + nama salon dari Pengaturan Salon) dan profil tetap 56 DIP, satu area gulir vertikal di tengah. Dashboard langsung membuka halaman; grup **Operasional · Master Data · Inventori · Keuangan · Laporan · Pengaturan** (Pengaturan di bawah dekat profil bila ruang cukup, ikut tergulir saat jendela pendek). Header grup dapat diklik di seluruh baris / Enter / Space, ikon kiri, chevron kanan (› tertutup, ⌄ terbuka), status buka/tutup terbaca teknologi bantu. **Mode ringkas**: ikon + tooltip, klik ikon grup membuka flyout berlabel; Escape / klik luar menutup dan fokus kembali; memilih anak menutup flyout tanpa melebarkan sidebar. **Flyout profil**: nama & peran, Mode Terang/Gelap, Ganti Password, Logout; Backup Database & Import Data Lama pindah ke Pengaturan (izin dicek saat dijalankan). Ukuran: baris utama 40, anak 34 (teks saja), ikon 18, chevron 12, radius 4, indikator aktif kiri 3; Segoe UI 14 Semibold (grup) / Regular (anak); animasi buka 130 ms hanya bila animasi Windows aktif. Hanya menu yang sudah jadi & diizinkan (DS1, DS4). |
+| DS7 | **Grup multi-expand** (20 Des 2026; menggantikan aturan "satu grup terbuka" pada spesifikasi awal M6b) | Tiap grup menyimpan status buka/tutupnya **sendiri**; beberapa grup boleh terbuka bersamaan. Grup **hanya tertutup bila header grup itu sendiri diklik**. Membuka grup lain, memilih menu, pindah tab, menutup tab, atau ke Dashboard **tidak menutup** grup mana pun. Saat tab aktif berganti, grup milik tab itu **dibuka bila sedang tertutup** agar penanda aktif terlihat (grup lain tidak disentuh). Saat sidebar diciutkan lalu dilebarkan, status grup kembali seperti sebelumnya. Penanda aktif: pada menu tab aktif bila grupnya terbuka; pada header grup bila grup tertutup, di mode ringkas, dan untuk Dashboard. Hover tidak pernah memindahkan penanda. |
+
+
+**Tabel warna DS6 (kunci identik di `Palette.Light.xaml` / `Palette.Dark.xaml`, dirujuk `DynamicResource`)**
+
+| Peran | Kunci | Terang | Gelap |
+|---|---|---|---|
+| Latar aplikasi | `WindowBackgroundBrush` | `#F8F7F8` | `#1B191E` |
+| Surface | `SurfaceBrush` | `#FFFFFF` | `#29262E` |
+| Surface sekunder / baris selang | `SecondarySurfaceBrush`, `RowAltBrush` | `#FAF9FA` | `#2E2B33` |
+| Sidebar | `NavBackgroundBrush` | `#FAF9FA` | `#221F27` |
+| Teks utama | `TextBrush`, `NavTextBrush` | `#28232A` | `#F2EDF2` |
+| Teks sekunder | `MutedTextBrush`, `NavMutedBrush` | `#655D68` | `#B3ACB7` |
+| Teks anak menu | `NavChildTextBrush` | `#57505A` | `#C5BFC9` |
+| Ikon menu | `NavIconBrush` | `#625A65` | `#C5BFC9` |
+| Hover baris | `NavHoverBrush`, `HoverBrush` | `#F0EDF0` | `#302C35` |
+| Latar terpilih | `NavSelectedBrush`, `SelectionBrush` | `#F3E5ED` | `#42303F` |
+| Teks terpilih | `NavSelectedTextBrush` | `#894C70` | `#E3ADCB` |
+| Primary, indikator, fokus | `AccentBrush`, `NavIndicatorBrush`, `FocusBrush` | `#905574` | `#D49AB9` |
+| Hover / pressed primary | `AccentHoverBrush` / `AccentPressedBrush` | `#7E4965` / `#6C3E57` | `#DFAAC6` / `#C488A9` |
+| Teks tombol primary | `OnAccentBrush` | `#FFFFFF` | `#221F27` |
+| Separator / border | `NavBorderBrush`, `BorderBrush` | `#E6E1E5` | `#39343E` |
+| Border input | `InputBorderBrush` | `#D8D1D6` | `#4A444F` |
+| Status dokumen | `StatusTextBrush` | `#2B6F99` | `#8AB4F8` |
+
+Warna semantik (`Success/Warning/Danger/Info` + `*Soft`) tetap sesuai DS5a. Target kontras teks normal ≥ 4,5:1.
 
 ## 9. Referensi Penuh (Master Design System Prompt)
 
@@ -175,7 +208,8 @@ Sifatnya **evolusi styling**, bukan tulis ulang. Arsitektur MVVM/ResourceDiction
 |---|---|
 | Seluruh warna (terang & gelap) | `src/MSPASalon.Desktop/Themes/Palette.Light.xaml` & `Palette.Dark.xaml` (kunci identik, dirujuk `DynamicResource`) |
 | Style tombol, input, DataGrid, badge, kartu | `src/MSPASalon.Desktop/Themes/Theme.xaml` |
-| Sidebar bergrup, indikator aktif, chevron/submenu, filter izin | `src/MSPASalon.Presentation/ViewModels/ShellViewModel.cs` + `MainWindow.xaml` |
+| Sidebar (DS6–DS7): grup, status buka/tutup, sinkron tab aktif, flyout, profil, filter izin | `Presentation/ViewModels/Navigation.cs` (`NavItem`, `NavGroup`) + `ShellViewModel.cs` (`NavGroups`, `BottomNavGroups`, `ExpandedGroupIds`, `SyncNavigationToActivePage`) |
+| Baris sidebar, status expand/collapse untuk teknologi bantu, animasi buka, keyboard flyout | `Desktop/Controls/NavControls.cs` (`NavRowButton`, `NavBehaviors`) + `MainWindow.xaml` |
 | Dua-panel Proses & Bayar | template halaman terkait di `PageTemplates.xaml` + VM transaksi |
 | Mode gelap (sudah ada) | `ThemeService` |
 
@@ -185,8 +219,8 @@ Sifatnya **evolusi styling**, bukan tulis ulang. Arsitektur MVVM/ResourceDiction
 - **M6 — Tampilan** mengikuti dokumen ini. Tahap:
   | Tahap | Isi | Status |
   |---|---|---|
-  | M6a | Palet terang/gelap (teal) + komponen: tombol, input, ComboBox, DatePicker, DataGrid, teks | Dikerjakan (20 Des 2026) |
-  | M6b | Sidebar bergrup: indikator aktif, chevron/submenu, collapse 64 px | Belum |
+  | M6a | Komponen: tombol, input, ComboBox, DatePicker, DataGrid, teks (palet teal M6a diganti DS6) | Selesai (PR #14) |
+  | M6b | Sidebar multi-expand 240/56, flyout ringkas & profil, palet Dusty Mauve (DS6–DS7) | Selesai (PR #14) |
   | M6c | Styling workspace & dua panel Proses & Bayar, badge status | Belum |
 
 Jangan mengubah identitas visual (warna, struktur) tanpa persetujuan; perbarui dokumen ini bila ada keputusan baru.

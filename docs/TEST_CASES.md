@@ -201,6 +201,18 @@ INT-01 diperbarui: kini membuat database v1 sungguhan lalu meng-upgrade ke v3.
 | VM-M5-05 | Pengaturan Salon: simpan pilihan persen & batas kasir; input salah ditolak | PASS |
 | VM-DUR-01 | Proses Treatment: durasi di status ikut bertambah tiap tick (0 → 12 menit → 1 jam 5 menit) tanpa memuat ulang/menghapus input | PASS |
 
+## M6b — Navigasi sidebar (DS6–DS7)
+
+| ID | Skenario | Status |
+|---|---|---|
+| VM-NAV-01 | Sidebar M6b: grup & isi untuk ADMIN dan KASIR; grup kosong disembunyikan; Pengaturan di bawah; tanpa label Beranda | PASS |
+| VM-NAV-02 | Multi-expand: beberapa grup terbuka bersamaan; buka grup baru tidak menutup yang lain; hanya klik header grup itu sendiri yang menutupnya; tab aktif tetap | PASS |
+| VM-NAV-03 | Sinkron tab: pilih tab aktif lewat menu, tutup tab aktif, buka kembali; state grup tidak direset; isian tidak terusik oleh grup | PASS |
+| VM-NAV-04 | Mode ringkas: klik grup membuka flyout (Dashboard langsung), pilih anak menutup flyout tanpa melebarkan; kembali lebar state grup dipertahankan | PASS |
+| VM-NAV-05 | Profil & utilitas: flyout profil (tema, ganti password, logout); backup/import pindah ke Pengaturan dan izin dicek saat dijalankan | PASS |
+
+Verifikasi: GitHub Actions PR #14, 123/123.
+
 ## Verifikasi tambahan
 
 | Item | Hasil |

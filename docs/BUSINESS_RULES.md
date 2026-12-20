@@ -1,4 +1,4 @@
-# POS Salon — Business Rules (v0.8)
+# POS Salon — Business Rules (v0.8.1)
 
 Dokumen ini adalah **sumber kebenaran** untuk aplikasi baru. Aplikasi lama hanya referensi.
 Penanda: **[KEPUTUSAN]** = sudah disepakati pengguna · **[ASUMSI]** = default sementara, perlu konfirmasi, diisolasi agar mudah diubah.
@@ -35,6 +35,7 @@ Penanda: **[KEPUTUSAN]** = sudah disepakati pengguna · **[ASUMSI]** = default s
 | K24 | Penanda "terakhir datang X hari lalu" di layar Registrasi, **opsional** (aktif/nonaktif di Pengaturan Salon). | 2026-10-31 |
 | K25 | Pilihan cepat periode laporan komisi: 1–15, 16–akhir bulan, 1 bulan penuh, plus tanggal bebas. | 2026-10-31 |
 | K38 | **Stok di bawah minimum** (Dashboard & filter Laporan Stok) = stok **lebih kecil** dari stok minimum. Stok **sama dengan** minimum tidak ditampilkan. Minimum 0 = tidak dipantau (dashboard tetap menampilkan stok minus). Atur minimum per produk sesuai kebiasaan belanja. | 2026-11-22 |
+| K39 | **Fitur DP (M5c) DITUNDA.** DP belum diberlakukan di salon; pemilik menghitung DP secara **manual di luar sistem**. Aturan DP (K33–K35, A9, A13, bagian DP di R2/R4, P9, P10, Y6, baris DP §12, rekap uang masuk §13a, bagian DP §17) **belum berlaku** dan tidak ada di aplikasi; disimpan sebagai rancangan untuk scope berikutnya saat bisnis sudah ramai. Yang berlaku sekarang: K2 & R2 versi lama (tidak ada pembayaran/DP di registrasi), rekap pembayaran = Σ tagihan per metode. | 2026-12-05 |
 | K26 | **Diskon** di Proses Treatment & Penjualan Produk diisi tiga cara: **persen** (dropdown), **nominal**, atau **total akhir** (diskon = subtotal − total yang diketik). Ketiganya disimpan sebagai **diskon nominal di header** + tipe + persen. | 2026-12-04 |
 | K27 | **Total akhir tidak boleh lebih besar dari subtotal**. Biaya tambahan dicatat sebagai jasa tambahan, bukan menaikkan total. | 2026-12-04 |
 | K28 | Pilihan persen default **10%, 25%, 50%**, diatur di Pengaturan Salon. Hasil persen dibulatkan ke Rupiah bulat. | 2026-12-04 |
@@ -42,9 +43,9 @@ Penanda: **[KEPUTUSAN]** = sudah disepakati pengguna · **[ASUMSI]** = default s
 | K30 | Alasan diskon **opsional**. | 2026-12-04 |
 | K31 | **Harga jasa per baris** boleh diedit saat Proses (naik/turun, ≥ 0) via **hak akses** (default hanya ADMIN, A10). Harga master asli disimpan (`list_price`); perubahan tercatat di `audit_log`. Komisi tetap dari master (K20, A14). | 2026-12-04 |
 | K32 | Penjualan Produk mendapat **diskon header** (K26) di samping diskon per baris (S2); batas K29 berlaku untuk total diskon (baris + header). Edit harga baris **tidak** berlaku untuk produk (A11). | 2026-12-04 |
-| K33 | **DP opsional di Registrasi** (jumlah, metode, referensi opsional). **Hanya dicatat, tanpa cetak** bukti DP. Mengubah K2 & R2 (§3). | 2026-12-04 |
-| K34 | Saat bayar: **Sisa bayar = Total − DP**. Bila **DP > Total**, kasir memilih kelebihan **dikembalikan via Transfer** (pengembalian dana, referensi opsional) atau **hangus** (pendapatan lain-lain). | 2026-12-04 |
-| K35 | Registrasi/treatment ber-DP yang **dibatalkan → DP hangus** (pendapatan lain-lain), tidak dikembalikan. Pembatalan registrasi ber-DP & pembatalan treatment LUNAS ber-DP **hanya ADMIN**, alasan wajib (A9). | 2026-12-04 |
+| K33 | **[DITUNDA — next scope, lihat K39]** **DP opsional di Registrasi** (jumlah, metode, referensi opsional). **Hanya dicatat, tanpa cetak** bukti DP. Mengubah K2 & R2 (§3). | 2026-12-04 |
+| K34 | **[DITUNDA — next scope, lihat K39]** Saat bayar: **Sisa bayar = Total − DP**. Bila **DP > Total**, kasir memilih kelebihan **dikembalikan via Transfer** (pengembalian dana, referensi opsional) atau **hangus** (pendapatan lain-lain). | 2026-12-04 |
+| K35 | **[DITUNDA — next scope, lihat K39]** Registrasi/treatment ber-DP yang **dibatalkan → DP hangus** (pendapatan lain-lain), tidak dikembalikan. Pembatalan registrasi ber-DP & pembatalan treatment LUNAS ber-DP **hanya ADMIN**, alasan wajib (A9). | 2026-12-04 |
 | K36 | **Cek integritas DB** (`PRAGMA quick_check`) saat aplikasi dibuka; bila rusak → pesan jelas + tawaran **Restore dari backup terbaru**. | 2026-12-04 |
 | K37 | **(DIBATALKAN)** Backup otomatis harian **tidak** dibuat; backup tetap **manual** lewat menu Backup Database. | 2026-12-04 |
 | R1 | Reset data transaksi: Admin memilih perlakuan stok setiap kali reset — (a) nolkan semua, atau (b) stok saat ini menjadi saldo awal (OPENING). | 2026-10-31 |
@@ -56,7 +57,7 @@ Penanda: **[KEPUTUSAN]** = sudah disepakati pengguna · **[ASUMSI]** = default s
 | T2 | Satu kerangka halaman laporan: filter periode, kartu ringkasan, tabel, tombol Cetak / Excel / PDF / Muat ulang. | 2026-10-31 |
 | T3 | Export **.xlsx** dibuat tanpa library tambahan (penulis xlsx internal). | 2026-10-31 |
 | T4 | **PDF lewat dialog cetak** dengan printer *Microsoft Print to PDF* terpilih otomatis bila tersedia (tampilan = cetak A4). | 2026-10-31 |
-| T5 | Migrasi **004** (M5): kolom diskon (`discount_type`, `discount_percent`, `discount_reason`, `discount_approved_by`) di treatment & sale; `list_price` di `treatment_line`; data DP di registrasi (jumlah, metode, referensi, waktu); **jenis baris** payment (DP / PELUNASAN / PENGEMBALIAN) + perlakuan kelebihan DP; setting di `app_setting` (daftar persen diskon, batas diskon kasir). Jangan ubah 001–003. | 2026-12-04 |
+| T5 | Migrasi **004** (M5, sudah berlaku): kolom diskon (`discount_type`, `discount_percent`, `discount_reason`, `discount_approved_by`) di treatment & sale; `list_price` di `treatment_line`; setting di `app_setting` (daftar persen diskon, batas diskon kasir). Jangan ubah 001–003. | 2026-12-04 |
 
 ---
 
@@ -92,9 +93,9 @@ Penanda: **[KEPUTUSAN]** = sudah disepakati pengguna · **[ASUMSI]** = default s
 | Aturan | Ketentuan |
 |---|---|
 | R1 | Wajib: customer dan minimal 1 baris jasa. Capster wajib per baris jasa dan harus karyawan aktif berflag capster. |
-| R2 | Harga jasa diambil dari master saat dipilih (snapshot). **Tidak ada diskon** di registrasi. **DP opsional** boleh dicatat (jumlah, metode, referensi opsional) — hanya pencatatan, tanpa cetak (K33). |
+| R2 | Harga jasa diambil dari master saat dipilih (snapshot). **Tidak ada diskon dan pembayaran** di registrasi. *(Rancangan DP opsional di registrasi — K33 — DITUNDA, lihat K39.)* |
 | R3 | Status setelah Simpan: **MENUNGGU**. |
-| R4 | Selama MENUNGGU, registrasi masih boleh diedit atau dibatalkan (alasan wajib). DP boleh diubah/dihapus oleh **KASIR**, tercatat di `audit_log` (A13). **Registrasi ber-DP hanya boleh dibatalkan ADMIN**; DP hangus jadi pendapatan lain-lain (K35). |
+| R4 | Selama MENUNGGU, registrasi masih boleh diedit atau dibatalkan (alasan wajib). *(Rancangan aturan DP pada registrasi — A13, K35 — DITUNDA, lihat K39.)* |
 | R5 | Setelah Process dimulai, registrasi **terkunci**. Perubahan jasa/capster dilakukan di layar Process (K4). |
 | R6 | Registrasi tidak memengaruhi stok, pendapatan, maupun komisi. |
 
@@ -112,8 +113,8 @@ Penanda: **[KEPUTUSAN]** = sudah disepakati pengguna · **[ASUMSI]** = default s
 | P6 | Pembayaran wajib lunas saat posting; tidak ada piutang **[ASUMSI A3]**. |
 | P7 | Process yang belum diposting boleh dibatalkan (alasan wajib). Registrasi ikut berstatus BATAL. Tidak ada efek stok. |
 | P8 | Process yang sudah LUNAS hanya bisa **dibatalkan** oleh user dengan hak *Batalkan Dokumen yang Sudah Diposting* (alasan wajib): status BATAL, baris backflush dan pembayaran dihapus, komisi tidak dihitung **[K11]**. |
-| P9 | **DP:** bila registrasi ber-DP, **Sisa bayar = Total − DP**. Yang dicatat saat posting = sisa (baris **PELUNASAN**); DP sudah masuk kas saat registrasi (baris **DP**). Bila **DP > Total**, kasir memilih kelebihan **dikembalikan via Transfer** (baris **PENGEMBALIAN**, uang keluar) atau **hangus** (pendapatan lain-lain) (K34). |
-| P10 | Pembatalan treatment **LUNAS ber-DP** (P8) hanya **ADMIN**: DP **hangus** jadi pendapatan lain-lain, tidak dikembalikan (K35, A9). |
+| P9 | **[DITUNDA — next scope, lihat K39]** **DP:** bila registrasi ber-DP, **Sisa bayar = Total − DP**. Yang dicatat saat posting = sisa (baris **PELUNASAN**); DP sudah masuk kas saat registrasi (baris **DP**). Bila **DP > Total**, kasir memilih kelebihan **dikembalikan via Transfer** (baris **PENGEMBALIAN**, uang keluar) atau **hangus** (pendapatan lain-lain) (K34). |
+| P10 | **[DITUNDA — next scope, lihat K39]** Pembatalan treatment **LUNAS ber-DP** (P8) hanya **ADMIN**: DP **hangus** jadi pendapatan lain-lain, tidak dikembalikan (K35, A9). |
 
 **Status:**
 ```
@@ -163,7 +164,7 @@ Qty bertanda (+/−), alasan wajib, dinilai dengan **harga pokok** (bukan harga 
 | Y3 | **Tunai:** bayar ≥ total, kembalian = bayar − total. Kurang bayar → posting ditolak. |
 | Y4 | **Non-tunai:** jumlah otomatis = total (tidak ada kembalian). Nomor referensi **opsional** (mis. 4 digit terakhir atau ID transaksi QRIS) untuk mencocokkan dengan sistem QRIS terpisah. |
 | Y5 | Pembayaran disimpan di tabel tersendiri (metode, total, diterima, kembalian, referensi), sehingga laporan harian bisa menampilkan **rekap per metode** (Tunai vs QRIS vs Transfer) untuk pencocokan kas dan mutasi. |
-| Y6 | Baris pembayaran memiliki **jenis** (M5): **DP** (diterima di registrasi), **PELUNASAN** (sisa saat Process LUNAS), **PENGEMBALIAN** (kelebihan DP dikembalikan, uang keluar). Rekap kas per metode = Σ uang masuk (DP + pelunasan) − pengembalian (§13a). |
+| Y6 | **[DITUNDA — next scope, lihat K39]** Baris pembayaran memiliki **jenis** (M5): **DP** (diterima di registrasi), **PELUNASAN** (sisa saat Process LUNAS), **PENGEMBALIAN** (kelebihan DP dikembalikan, uang keluar). Rekap kas per metode = Σ uang masuk (DP + pelunasan) − pengembalian (§13a). |
 
 ## 10. Stock Ledger
 
@@ -181,10 +182,10 @@ Komisi juga **tidak terpengaruh edit harga baris** (A14): tetap dari snapshot ma
 |---|---|
 | Penjualan produk diposting | Dr Kas/Bank · Cr Pendapatan Produk; Dr HPP Produk · Cr Persediaan |
 | Process diposting | Dr Kas/Bank · Cr Pendapatan Jasa (neto diskon); Dr **Biaya Bahan Jasa** · Cr Persediaan (backflush) |
-| DP diterima di registrasi | Dr Kas/Bank · Cr **Uang Muka Pelanggan** (bukan pendapatan) |
-| Treatment LUNAS dengan DP | Dr Uang Muka + Dr Kas/Bank (sisa) · Cr Pendapatan Jasa (total) |
-| Kelebihan DP dikembalikan | Dr Uang Muka · Cr Bank (Transfer) |
-| DP hangus (batal / kelebihan tak diambil) | Dr Uang Muka · Cr **Pendapatan Lain-lain** |
+| DP diterima di registrasi *(DITUNDA, K39)* | Dr Kas/Bank · Cr **Uang Muka Pelanggan** (bukan pendapatan) |
+| Treatment LUNAS dengan DP *(DITUNDA, K39)* | Dr Uang Muka + Dr Kas/Bank (sisa) · Cr Pendapatan Jasa (total) |
+| Kelebihan DP dikembalikan *(DITUNDA, K39)* | Dr Uang Muka · Cr Bank (Transfer) |
+| DP hangus (batal / kelebihan tak diambil) *(DITUNDA, K39)* | Dr Uang Muka · Cr **Pendapatan Lain-lain** |
 | Komisi | Dr Beban Komisi · Cr Utang Komisi Karyawan |
 | Pembelian | Dr Persediaan · Cr Kas/Utang Usaha |
 | Adjustment | Dr/Cr Selisih Persediaan · Cr/Dr Persediaan |
@@ -199,7 +200,7 @@ Laporan **Total Pendapatan** = Penjualan POSTED + Process LUNAS. Registry **buka
 | Pendapatan hari ini | Σ grand total treatment **LUNAS** + penjualan **POSTED** dengan waktu posting hari ini (setelah diskon). Dokumen BATAL tidak dihitung. |
 | Client selesai | Jumlah treatment LUNAS hari ini. Rata-rata = pendapatan jasa ÷ client selesai. |
 | Antrian | Kondisi saat ini: registrasi MENUNGGU + treatment DIKERJAKAN (tidak dibatasi tanggal). |
-| Rekap pembayaran | Per metode, **Σ uang masuk** (DP + pelunasan) **− pengembalian** (M5, Y6), baris tunai = uang yang seharusnya ada di laci. Pada hari DP diterima, total rekap bisa **berbeda** dari pendapatan — itu benar, karena DP = kewajiban, bukan pendapatan (§12). |
+| Rekap pembayaran | Per metode, Σ jumlah tagihan (bukan uang diterima), sehingga total rekap = pendapatan dan baris tunai = uang yang seharusnya ada di laci. *(Rancangan M5c: Σ uang masuk DP + pelunasan − pengembalian — DITUNDA, lihat K39.)* |
 | Stok di bawah minimum | Produk aktif dengan stok **<** stok minimum (K38), diurutkan dari selisih terbesar, maks. 50 baris. |
 | Kinerja capster | Per capster: jumlah client, jumlah jasa, nilai jasa **sebelum** diskon nota (diskon ada di level header, P4). |
 
@@ -215,11 +216,11 @@ Laporan **Total Pendapatan** = Penjualan POSTED + Process LUNAS. Registry **buka
 | A6 ✔ | Biaya = harga pokok master (standard cost) | Moving average dari pembelian |
 | A7 ✔ | Penjualan langsung ditolak bila stok kurang | Izinkan negatif |
 | A8 | Pembelian tidak mengubah harga pokok master | Update otomatis / moving average |
-| A9 ✔ | Treatment ber-DP yang sudah LUNAS lalu dibatalkan → **DP hangus** (pendapatan lain-lain) | Tambah opsi pengembalian DP saat batal |
+| A9 ⏸ | **[DITUNDA — next scope, lihat K39]** Treatment ber-DP yang sudah LUNAS lalu dibatalkan → **DP hangus** (pendapatan lain-lain) | Tambah opsi pengembalian DP saat batal |
 | A10 ✔ | Edit harga baris jasa = **hak akses**, default hanya ADMIN | Kunci permanen ke role / buka ke role lain |
 | A11 ✔ | Edit harga **tidak** berlaku untuk Penjualan Produk (cukup diskon) | Tambah edit harga baris produk |
 | A12 | *(Gugur — mengikuti K37; tidak ada backup otomatis harian)* | — |
-| A13 ✔ | DP boleh diubah/dihapus **KASIR** selama registrasi MENUNGGU, tercatat di `audit_log` | Batasi ke ADMIN |
+| A13 ⏸ | **[DITUNDA — next scope, lihat K39]** DP boleh diubah/dihapus **KASIR** selama registrasi MENUNGGU, tercatat di `audit_log` | Batasi ke ADMIN |
 | A14 ✔ | Komisi pada baris yang harganya diedit **tetap penuh** dari master (K20) | Komisi ikut nol bila harga 0 |
 
 ## 14. Laporan (M4)
@@ -288,17 +289,17 @@ Alur: pratinjau jumlah data & rentang tanggal → peringatan bila ada transaksi 
 
 ## 17. Diskon, Edit Harga Baris & DP (M5)
 
-Konsolidasi fitur M5. Detail aturan ada di §3 (R2, R4), §4 (P3, P4, P9, P10), §9 (Y6), §11, §12, §13a, dan log K26–K37.
+Konsolidasi fitur M5. Detail aturan ada di §4 (P3, P4), §11, dan log K26–K32, K36. **M5a dan M5b sudah berlaku; M5c (DP) DITUNDA (K39).**
 
 **Tahapan (PR terpisah):**
 | Tahap | Isi | Keputusan |
 |---|---|---|
 | M5a | **Cek integritas DB** saat aplikasi dibuka; bila rusak → tawarkan Restore backup terbaru | K36 |
 | M5b | **Diskon fleksibel** (persen/nominal/total) di Proses & Penjualan + **edit harga baris** jasa (ADMIN) | K26–K32, A10, A11, A14 |
-| M5c | **DP** di Registrasi, pelunasan, kelebihan (kembali Transfer/hangus), pembatalan, faktur | K33–K35, A9, A13 |
+| M5c | **DITUNDA (K39)** — DP di Registrasi, pelunasan, kelebihan (kembali Transfer/hangus), pembatalan, faktur | K33–K35, A9, A13 |
 
-**Faktur / nota** menampilkan baris berikut **bila ada**: `Diskon 25%` (atau nominal), `DP`, `Sisa Bayar`, `Kelebihan DP dikembalikan (Transfer)` atau `Kelebihan DP (hangus)`. Registrasi tanpa DP tidak menampilkan baris DP.
+**Faktur / nota**: baris diskon sudah ada. *(Rancangan M5c — DITUNDA: baris `DP`, `Sisa Bayar`, `Kelebihan DP dikembalikan (Transfer)` / `Kelebihan DP (hangus)`.)*
 
-**Antrian Proses** menampilkan penanda **"DP Rp X"** pada registrasi ber-DP.
+*(Rancangan M5c — DITUNDA: antrian Proses menampilkan penanda "DP Rp X".)*
 
-**Jasa "DP" lama (Rp20.000)** yang dipakai sebagai pencatatan sementara **dinonaktifkan** saat M5c aktif, karena digantikan fitur DP yang benar (DP = kewajiban, bukan pendapatan jasa).
+**Jasa "DP" lama (Rp20.000)** di data produksi: karena DP dihitung manual di luar sistem, disarankan **dinonaktifkan** di Master Jasa agar tidak tercatat sebagai pendapatan jasa (keputusan pengguna). Jangan dihapus — riwayat transaksi lama merujuknya.

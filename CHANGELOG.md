@@ -1,5 +1,12 @@
 # Changelog
 
+## Docs — BUSINESS_RULES v0.8.1: DP (M5c) ditunda — 2026-12-05
+
+DP belum diberlakukan di salon; pemilik menghitung DP manual di luar sistem. Keputusan **K39**: seluruh aturan DP
+(K33–K35, A9, A13, bagian DP di R2/R4, P9, P10, Y6, jurnal DP §12, rekap uang masuk §13a, bagian DP §17) ditandai
+**DITUNDA — next scope**. Aturan yang berlaku kembali ke versi sebelumnya (tanpa pembayaran/DP di registrasi; rekap
+pembayaran = Σ tagihan per metode). Catatan T5 dikoreksi: migrasi 004 tidak berisi kolom DP. Tanpa perubahan kode.
+
 ## M5b-UI — tampilan diskon & edit harga — 2026-12-04
 
 Fitur diskon M5 kini **terlihat dan bisa dipakai** di aplikasi.

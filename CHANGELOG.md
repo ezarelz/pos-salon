@@ -1,5 +1,26 @@
 # Changelog
 
+## v2.1.0 — 2026-12-20
+
+Rilis gabungan sejak v2.0.1: **M5** (integritas database & diskon fleksibel), perbaikan durasi treatment, dan **M6a + M6b**
+(tampilan baru). Database otomatis di-upgrade ke **skema v4** (migrasi 004) saat aplikasi pertama kali dibuka; backup dibuat
+lebih dulu di `%LOCALAPPDATA%\MSPASalon\backup`.
+
+- **Integritas database (M5a)**: dicek saat aplikasi dibuka; bila rusak, aplikasi menawarkan pemulihan dari backup terbaru.
+- **Diskon fleksibel (M5b)**: persen (pilihan di Pengaturan Salon), nominal, atau total akhir, di Proses Treatment dan
+  Penjualan Produk; diskon kasir di atas batas (default 50%) perlu persetujuan ADMIN; harga jasa per baris bisa diedit oleh
+  user ber-izin *Edit Harga Jasa saat Proses* (default ADMIN).
+- **Durasi treatment** di Proses Treatment bertambah sendiri tanpa memuat ulang.
+- **Tampilan baru (M6a + M6b)**: palet Dusty Mauve terang/gelap, tombol & input baru, sidebar berkelompok multi-expand
+  (240/56 DIP) dengan flyout di mode ringkas, flyout profil (tema, ganti password, logout); Backup & Import di grup Pengaturan.
+- DP (M5c) **belum** termasuk (ditunda, K39).
+
+Rincian per tahap ada di entri-entri di bawah.
+
+**Verifikasi:** GitHub Actions (windows-latest) pada `main` sebelum rilis: 123/123 test lolos, build seluruh solution termasuk
+WPF 0 warning/0 error. UAT Windows: F-69..F-79 lulus (konfirmasi pengguna); M6b sudah smoke test (multi-expand, pindah
+tab, ciut–lebar); F-80..F-91 belum seluruhnya dijalankan.
+
 ## M6b — navigasi sidebar + palet Dusty Mauve (tampilan) — 2026-12-20
 
 Tahap kedua **M6 — Tampilan** (`docs/DESIGN_SYSTEM.md` DS6–DS7), masuk bersama M6a lewat PR #14. Tidak ada perubahan

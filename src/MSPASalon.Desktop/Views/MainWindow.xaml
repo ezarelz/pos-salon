@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:conv="clr-namespace:MSPASalon.Desktop.Converters"
+        xmlns:c="clr-namespace:MSPASalon.Desktop.Controls"
         Title="{Binding WindowTitle}"
         WindowStartupLocation="CenterScreen"
         ResizeMode="CanResize"
@@ -11,123 +12,203 @@
         FontFamily="Segoe UI" FontSize="13"
         SizeChanged="Window_SizeChanged">
     <!--
-        Responsive shell (fixes the legacy NoResize / fixed-size windows):
-          Column 0  navigation: 232 DIP, or 56 DIP icons-only below 1000 DIP (automatic) or by the ☰ button
-                    rows: header (Auto) · menu in a ScrollViewer (*) · account actions (Auto, always visible)
-          Column 1  tabbed pages; every page manages its own scrolling and keeps its action buttons visible
+        Responsive shell:
+          Column 0  sidebar (M6b, docs/DESIGN_SYSTEM.md DS6): 240 DIP, or 56 DIP icons-only below 1000 DIP (automatic)
+                    or by the hamburger. Rows: header 56 (fixed) · one vertical ScrollViewer (*) · profile 56 (fixed).
+                    The scroll area holds the accordion groups at the top and Pengaturan at the bottom; when the window
+                    is short, Pengaturan scrolls with the groups so every destination stays reachable.
+          Column 1  tabbed pages (multi-tab, DS2); every page manages its own scrolling and keeps its action buttons visible
         Size: opened at up to 92% of the work area; maximized on small screens; MinWidth/MinHeight never exceed
         the screen (see Presentation/Layout/WindowSizing.cs, unit-tested in UNIT-09).
     -->
+    <Window.Resources>
+        <!--
+            One sidebar group: header row (+ labelled flyout in compact mode) and its child list (wide mode, open group).
+            The header row is not hit-testable while its flyout is open, so a click on it only closes the flyout
+            (StaysOpen=False) instead of closing and immediately reopening it.
+        -->
+        <DataTemplate x:Key="NavGroupTemplate">
+            <StackPanel>
+                <c:NavRowButton x:Name="Header" Style="{StaticResource NavGroupRow}"
+                                Glyph="{Binding Glyph}" IsActive="{Binding ShowActiveMark}" IsCompact="{Binding IsCompact}"
+                                ShowChevron="{Binding HasChildren}" IsExpanded="{Binding IsHeaderExpanded, Mode=OneWay}"
+                                Command="{Binding DataContext.GroupHeaderCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                CommandParameter="{Binding}"
+                                AutomationProperties.Name="{Binding Title}"
+                                ToolTip="{Binding Title}" ToolTipService.IsEnabled="{Binding IsCompact}">
+                    <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                </c:NavRowButton>
+
+                <Popup IsOpen="{Binding IsFlyoutOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=Header}" Placement="Right"
+                       HorizontalOffset="-2" VerticalOffset="-6" StaysOpen="False" AllowsTransparency="True" PopupAnimation="None"
+                       c:NavBehaviors.IsFlyout="True" Focusable="False">
+                    <Border Style="{StaticResource NavFlyoutPanel}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" Margin="16,8,16,6"
+                                       Foreground="{DynamicResource NavTextBrush}" />
+                            <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <c:NavRowButton Style="{StaticResource NavFlyoutRow}" IsActive="{Binding IsSelected}"
+                                                        Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                                        CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}">
+                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                        </c:NavRowButton>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </Popup>
+
+                <ItemsControl ItemsSource="{Binding Items}" Focusable="False" Visibility="Collapsed"
+                              c:NavBehaviors.IsOpen="{Binding ShowChildren}" Margin="0,0,0,4">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <c:NavRowButton Style="{StaticResource NavChildRow}" IsActive="{Binding IsSelected}"
+                                            Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Title}"
+                                            ToolTip="{Binding ToolTip}">
+                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                            </c:NavRowButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding IsFlyoutOpen}" Value="True">
+                    <Setter TargetName="Header" Property="IsHitTestVisible" Value="False" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <!-- ============================================================ navigation -->
+        <!-- ============================================================ sidebar -->
         <Border Grid.Column="0" Background="{DynamicResource NavBackgroundBrush}"
+                BorderBrush="{DynamicResource NavBorderBrush}" BorderThickness="0,0,1,0"
                 Width="{Binding IsNavCollapsed, Converter={x:Static conv:Conv.NavWidth}}">
             <Grid>
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="56" />
                     <RowDefinition Height="*" />
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <DockPanel Grid.Row="0" Margin="6,10,6,8" LastChildFill="True">
-                    <Button DockPanel.Dock="Left" Style="{StaticResource NavButton}" Command="{Binding ToggleNavCommand}"
-                            ToolTip="Ciutkan / lebarkan menu" Width="44">
-                        <TextBlock Text="&#xE700;" FontFamily="{StaticResource IconFont}" FontSize="16" HorizontalAlignment="Center" />
-                    </Button>
+                <!-- header (fixed) -->
+                <DockPanel Grid.Row="0" LastChildFill="True">
+                    <c:NavRowButton DockPanel.Dock="Left" Style="{StaticResource NavToggleRow}" Glyph="&#xE700;"
+                                    IsCompact="{Binding IsNavCollapsed}" Command="{Binding ToggleNavCommand}"
+                                    AutomationProperties.Name="Ciutkan / lebarkan menu" ToolTip="Ciutkan / lebarkan menu" />
                     <TextBlock Text="{Binding SalonName}" Foreground="{DynamicResource NavTitleBrush}" FontWeight="SemiBold" FontSize="14"
-                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="4,0,0,0"
+                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,12,0"
                                ToolTip="{Binding SalonName}"
                                Visibility="{Binding IsNavCollapsed, Converter={x:Static conv:Conv.InverseBoolToVisibility}}" />
                 </DockPanel>
 
-                <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
-                    <ItemsControl ItemsSource="{Binding NavSections}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <StackPanel Margin="0,0,0,6">
-                                    <TextBlock Text="{Binding Title}" Foreground="{DynamicResource NavMutedBrush}" FontSize="11"
-                                               FontWeight="SemiBold" Margin="18,8,0,4"
-                                               Visibility="{Binding DataContext.IsNavCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static conv:Conv.InverseBoolToVisibility}}" />
-                                    <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Button Style="{StaticResource NavButton}" ToolTip="{Binding ToolTip}"
-                                                        Command="{Binding DataContext.NavigateCommand, RelativeSource={RelativeSource AncestorType=Window}}"
-                                                        CommandParameter="{Binding}">
-                                                    <Grid>
-                                                        <Grid.ColumnDefinitions>
-                                                            <ColumnDefinition Width="24" />
-                                                            <ColumnDefinition Width="*" />
-                                                            <ColumnDefinition Width="Auto" />
-                                                        </Grid.ColumnDefinitions>
-                                                        <TextBlock Grid.Column="0" Text="{Binding Glyph}" FontFamily="{StaticResource IconFont}"
-                                                                   FontSize="15" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                                                        <TextBlock Grid.Column="1" Text="{Binding Title}" Margin="10,0,0,0" VerticalAlignment="Center"
-                                                                   TextTrimming="CharacterEllipsis"
-                                                                   Visibility="{Binding DataContext.IsNavCollapsed, RelativeSource={RelativeSource AncestorType=Window}, Converter={x:Static conv:Conv.InverseBoolToVisibility}}" />
-                                                        <TextBlock Grid.Column="2" Text="{Binding Milestone}" FontSize="10" Foreground="{DynamicResource NavMutedBrush}"
-                                                                   VerticalAlignment="Center" Margin="6,0,0,0"
-                                                                   Visibility="{Binding IsComingSoon, Converter={x:Static conv:Conv.BoolToVisibility}}" />
-                                                    </Grid>
-                                                </Button>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                <!-- groups: the only scrolling part; Pengaturan sits at the bottom while there is room -->
+                <ScrollViewer x:Name="NavScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                              Focusable="False">
+                    <Grid MinHeight="{Binding ViewportHeight, ElementName=NavScroll}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <ItemsControl Grid.Row="0" ItemsSource="{Binding NavGroups}" ItemTemplate="{StaticResource NavGroupTemplate}"
+                                      Focusable="False" Margin="0,2,0,8" />
+                        <ItemsControl Grid.Row="2" ItemsSource="{Binding BottomNavGroups}" ItemTemplate="{StaticResource NavGroupTemplate}"
+                                      Focusable="False" Margin="0,0,0,4" />
+                    </Grid>
                 </ScrollViewer>
 
-                <!-- account actions: fixed at the bottom so they are always reachable -->
-                <StackPanel Grid.Row="2" Margin="0,6,0,10">
-                    <Border BorderBrush="{DynamicResource NavHoverBrush}" BorderThickness="0,1,0,0" Margin="12,0,12,6" />
-                    <TextBlock Text="{Binding UserLabel}" Foreground="{DynamicResource NavMutedBrush}" FontSize="11" Margin="18,0,8,6"
-                               TextTrimming="CharacterEllipsis" ToolTip="{Binding UserLabel}"
-                               Visibility="{Binding IsNavCollapsed, Converter={x:Static conv:Conv.InverseBoolToVisibility}}" />
-                    <Button Style="{StaticResource NavButton}" Command="{Binding BackupCommand}" ToolTip="Backup database"
-                            Visibility="{Binding CanBackup, Converter={x:Static conv:Conv.BoolToVisibility}}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE896;" FontFamily="{StaticResource IconFont}" Width="24" TextAlignment="Center" VerticalAlignment="Center" />
-                            <TextBlock Text="Backup Database" Margin="10,0,0,0" VerticalAlignment="Center"
-                                       Visibility="{Binding IsNavCollapsed, Converter={x:Static conv:Conv.InverseBoolToVisibility}}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource NavButton}" Command="{Binding ImportCommand}" ToolTip="Import master data dari aplikasi lama"
-                            Visibility="{Binding CanImport, Converter={x:Static conv:Conv.BoolToVisibility}}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE8B5;" FontFamily="{StaticResource IconFont}" Width="24" TextAlignment="Center" VerticalAlignment="Center" />
-                            <TextBlock Text="Import Data Lama" Margin="10,0,0,0" VerticalAlignment="Center"
-                                       Visibility="{Binding IsNavCollapsed, Converter={x:Static conv:Conv.InverseBoolToVisibility}}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource NavButton}" Command="{Binding ToggleThemeCommand}" ToolTip="{Binding ThemeLabel}">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="{Binding ThemeGlyph}" FontFamily="{StaticResource IconFont}" Width="24" TextAlignment="Center" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding ThemeLabel}" Margin="10,0,0,0" VerticalAlignment="Center"
-                                       Visibility="{Binding IsNavCollapsed, Converter={x:Static conv:Conv.InverseBoolToVisibility}}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource NavButton}" Command="{Binding ChangePasswordCommand}" ToolTip="Ganti password">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE8D7;" FontFamily="{StaticResource IconFont}" Width="24" TextAlignment="Center" VerticalAlignment="Center" />
-                            <TextBlock Text="Ganti Password" Margin="10,0,0,0" VerticalAlignment="Center"
-                                       Visibility="{Binding IsNavCollapsed, Converter={x:Static conv:Conv.InverseBoolToVisibility}}" />
-                        </StackPanel>
-                    </Button>
-                    <Button Style="{StaticResource NavButton}" Command="{Binding LogoutCommand}" ToolTip="Keluar (logout)">
-                        <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE7E8;" FontFamily="{StaticResource IconFont}" Width="24" TextAlignment="Center" VerticalAlignment="Center" />
-                            <TextBlock Text="Logout" Margin="10,0,0,0" VerticalAlignment="Center"
-                                       Visibility="{Binding IsNavCollapsed, Converter={x:Static conv:Conv.InverseBoolToVisibility}}" />
-                        </StackPanel>
-                    </Button>
-                </StackPanel>
+                <!-- profile (fixed): name + role; account actions in a flyout -->
+                <Border Grid.Row="2" BorderBrush="{DynamicResource NavBorderBrush}" BorderThickness="0,1,0,0">
+                    <Grid>
+                        <c:NavRowButton x:Name="ProfileButton" Style="{StaticResource NavGroupRow}" Height="56" Padding="0"
+                                        IsCompact="False" Command="{Binding ToggleProfileCommand}"
+                                        IsHitTestVisible="{Binding IsProfileOpen, Converter={x:Static conv:Conv.InverseBool}}"
+                                        AutomationProperties.Name="{Binding UserLabel, StringFormat=Profil {0}}"
+                                        ToolTip="{Binding UserLabel}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="Avatar" Grid.Column="0" Width="28" Height="28" CornerRadius="14"
+                                        Background="{DynamicResource NavSelectedBrush}">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Margin" Value="10,0,10,0" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsNavCollapsed}" Value="True">
+                                                    <Setter Property="Margin" Value="14,0,14,0" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="{Binding UserInitial}" FontSize="13" FontWeight="SemiBold"
+                                               Foreground="{DynamicResource NavSelectedTextBrush}"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel x:Name="ProfileText" Grid.Column="1" VerticalAlignment="Center"
+                                            Visibility="{Binding IsNavCollapsed, Converter={x:Static conv:Conv.InverseBoolToVisibility}}">
+                                    <TextBlock Text="{Binding UserDisplayName}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource NavTextBrush}" />
+                                    <TextBlock Text="{Binding UserRoleName}" FontSize="12" FontWeight="Normal" TextTrimming="CharacterEllipsis"
+                                               Foreground="{DynamicResource NavMutedBrush}" />
+                                </StackPanel>
+                                <TextBlock x:Name="ProfileMore" Grid.Column="2" Text="&#xE712;" FontFamily="{StaticResource IconFont}" FontSize="14"
+                                           FontWeight="Normal" Margin="8,0,16,0" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource NavIconBrush}"
+                                           Visibility="{Binding IsNavCollapsed, Converter={x:Static conv:Conv.InverseBoolToVisibility}}" />
+                            </Grid>
+                        </c:NavRowButton>
+
+                        <Popup x:Name="ProfileFlyout" IsOpen="{Binding IsProfileOpen, Mode=TwoWay}" PlacementTarget="{Binding ElementName=ProfileButton}"
+                               StaysOpen="False" AllowsTransparency="True" PopupAnimation="None" c:NavBehaviors.IsFlyout="True" Focusable="False">
+                            <Popup.Style>
+                                <Style TargetType="Popup">
+                                    <Setter Property="Placement" Value="Top" />
+                                    <Setter Property="HorizontalOffset" Value="0" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsNavCollapsed}" Value="True">
+                                            <Setter Property="Placement" Value="Right" />
+                                            <Setter Property="HorizontalOffset" Value="-2" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Popup.Style>
+                            <Border Style="{StaticResource NavFlyoutPanel}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding UserDisplayName}" FontSize="14" FontWeight="SemiBold" Margin="16,8,16,0"
+                                               Foreground="{DynamicResource NavTextBrush}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="{Binding UserRoleName}" FontSize="12" Margin="16,0,16,8"
+                                               Foreground="{DynamicResource NavMutedBrush}" TextTrimming="CharacterEllipsis" />
+                                    <Border BorderBrush="{DynamicResource NavBorderBrush}" BorderThickness="0,1,0,0" Margin="0,0,0,4" />
+                                    <c:NavRowButton Style="{StaticResource NavActionRow}" Glyph="{Binding ThemeGlyph}" Command="{Binding ToggleThemeCommand}"
+                                                    AutomationProperties.Name="{Binding ThemeLabel}">
+                                        <TextBlock Text="{Binding ThemeLabel}" />
+                                    </c:NavRowButton>
+                                    <c:NavRowButton Style="{StaticResource NavActionRow}" Glyph="&#xE8D7;" Command="{Binding ChangePasswordCommand}"
+                                                    AutomationProperties.Name="Ganti Password">
+                                        <TextBlock Text="Ganti Password" />
+                                    </c:NavRowButton>
+                                    <c:NavRowButton Style="{StaticResource NavActionRow}" Glyph="&#xE7E8;" Command="{Binding LogoutCommand}"
+                                                    AutomationProperties.Name="Logout">
+                                        <TextBlock Text="Logout" />
+                                    </c:NavRowButton>
+                                </StackPanel>
+                            </Border>
+                        </Popup>
+                    </Grid>
+                </Border>
             </Grid>
         </Border>
 

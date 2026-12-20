@@ -1,5 +1,22 @@
 # Changelog
 
+## M6a — palet teal + komponen (tampilan) — 2026-12-20
+
+Tahap pertama **M6 — Tampilan** (`docs/DESIGN_SYSTEM.md`). Hanya tampilan; tidak ada perubahan data, aturan bisnis,
+atau ViewModel.
+
+- **Palet** terang & gelap diganti ke identitas **teal `#0E7C7B`** (sebelumnya ungu) dengan netral §3. Sidebar kini
+  memakai warna surface (putih / gelap) dengan garis batas; indikator menu aktif menyusul di M6b.
+- **Tombol**: tinggi minimal 36 px; hover tombol biasa = teal muda, tombol utama = teal lebih gelap, tombol bahaya =
+  merah muda.
+- **Input** (TextBox, PasswordBox, ComboBox, DatePicker): tinggi 36 px, sudut 6 px, garis fokus teal (template
+  TextBox/PasswordBox sendiri, karena template Windows memaksa garis fokus biru).
+- **Tabel**: tinggi baris 38 px, header netral, hover abu muda, baris terpilih teal muda.
+- Teks: judul bagian 16 px, angka total 22 px. Satu warna yang tertanam di XAML (placeholder logo) dipindah ke palet.
+- Keputusan **DS2 dikoreksi** (tetap multi-tab) dan **DS5** (pemetaan token, varian warna semantik untuk kontras) di
+  DESIGN_SYSTEM.
+- UAT F-81..F-84.
+
 ## Perbaikan — durasi treatment ter-update otomatis — 2026-12-20
 
 - **Proses Treatment**: durasi di baris status ("DIKERJAKAN · mulai 10.58 (x menit)") kini bertambah sendiri setiap

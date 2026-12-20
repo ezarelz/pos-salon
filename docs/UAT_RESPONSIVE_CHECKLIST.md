@@ -165,3 +165,7 @@ Hasil: ✔ / ✘ + catatan singkat.
 | F-78 | Pengaturan Salon → Diskon: pilihan "5, 15, 30", batas 40 → Simpan → buka Proses Treatment | Dropdown persen 5/15/30%; batas persetujuan 40% | |
 | F-79 | Mode gelap + layar sempit (1280×720 skala 150%) di Proses Treatment | Panel diskon terbaca; tombol Selesai & Bayar tetap terlihat | |
 | F-80 | Proses Treatment → Mulai, biarkan tab terbuka ±2 menit | Durasi "(x menit)" bertambah sendiri tanpa klik Muat ulang | |
+| F-81 | Buka aplikasi (mode terang): Dashboard, Registrasi, Proses Treatment, Master Produk | Aksen teal, sidebar putih bergaris batas, tidak ada sisa warna ungu |
+| F-82 | Toggle mode gelap di halaman yang sama | Semua teks terbaca, tombol utama teal dengan teks gelap, input & tabel gelap |
+| F-83 | Klik/Tab ke TextBox, PasswordBox (login), ComboBox, DatePicker; arahkan mouse ke tombol & baris tabel | Fokus garis teal; hover tombol teal muda; hover baris abu muda; terpilih teal muda |
+| F-84 | Layar 1366×768: Proses Treatment & Penjualan Produk (kontrol 36 px) | Tombol Selesai & Bayar / Simpan tetap terlihat (gulir bila perlu) |

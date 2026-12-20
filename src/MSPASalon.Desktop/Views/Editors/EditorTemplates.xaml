@@ -516,7 +516,7 @@
                               SelectedValue="{Binding CustomerId}" IsTextSearchEnabled="True" />
                 </StackPanel>
                 <StackPanel>
-                    <TextBlock Text="Catatan (mis. rambut panjang)" Style="{StaticResource FieldLabel}" />
+                    <TextBlock Text="Catatan (cth. sudah dp/belum/lain-nya)" Style="{StaticResource FieldLabel}" />
                     <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" />
                 </StackPanel>
             </c:FormPanel>

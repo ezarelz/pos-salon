@@ -64,9 +64,16 @@ public sealed class HasValueToVisibilityConverter : IValueConverter
 public sealed class NavWidthConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture) =>
-        value is true ? 56d : 232d;
+        value is true ? 56d : 240d;   // DESIGN_SYSTEM DS6 (M6b): 240 wide / 56 compact
 
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => Binding.DoNothing;
+}
+
+/// <summary>true ↔ false (e.g. a row that must not be hit-testable while its flyout is open).</summary>
+public sealed class InverseBoolConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture) => value is not true;
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => value is not true;
 }
 
 /// <summary>0 → Visible, anything else → Collapsed (e.g. "all good" message when a list is empty).</summary>
@@ -145,6 +152,7 @@ public static class Conv
     public static readonly HasValueToVisibilityConverter HasValueToVisibility = new();
     public static readonly ZeroToVisibleConverter ZeroToVisible = new();
     public static readonly NavWidthConverter NavWidth = new();
+    public static readonly InverseBoolConverter InverseBool = new();
     public static readonly MoneyConverter Money = new();
     public static readonly QtyConverter Qty = new();
     public static readonly DateTimeTextConverter DateTimeText = new();

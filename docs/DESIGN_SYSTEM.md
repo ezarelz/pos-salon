@@ -1,6 +1,6 @@
 # POS Salon — Design System (acuan tampilan)
 
-> **Status:** acuan untuk milestone **M6 — Tampilan** (belum dikerjakan).
+> **Status:** acuan untuk milestone **M6 — Tampilan**. M6a (palet + komponen) dikerjakan 20 Des 2026; M6b–M6c belum.
 > Dokumen ini adalah **sumber kebenaran visual**. Perubahan tampilan mengikuti dokumen ini,
 > bukan diputuskan diam-diam. Aturan teknis WPF/XAML tetap tunduk pada `CLAUDE.md` dan `TECHNICAL_ARCHITECTURE.md`.
 > Aturan bisnis (diskon, DP, dsb.) ada di `BUSINESS_RULES.md`, bukan di sini.
@@ -145,9 +145,10 @@ Menyesuaikan §9 ke kondisi aplikasi sekarang. **Bagian ini mengalahkan §9 bila
 | # | Topik | Keputusan |
 |---|---|---|
 | DS1 | **Menu yang ditampilkan** | Hanya menu untuk **fitur yang sudah jadi**, untuk role **ADMIN & KASIR**. Modul belum dibangun (Stok Masuk/Keluar terpisah, Kas, Pengeluaran, role SUPERVISOR) **tidak ditampilkan**. Struktur grup §9 = target yang diisi bertahap saat fiturnya dibuat. Alasan kontrol: menu yang membuka halaman kosong membingungkan kasir. |
-| DS2 | **Workspace tabs** | **Tetap model satu halaman aktif** (bukan multi-tab buka/tutup). Perubahan hanya **styling**, bukan arsitektur `ShellViewModel`. |
+| DS2 | **Workspace tabs** | **Tetap multi-tab** seperti sekarang (beberapa halaman terbuka sebagai tab, bisa ditutup). Perubahan hanya **styling**, bukan arsitektur `ShellViewModel`. *Dikoreksi 20 Des 2026: versi 3 Des keliru menulis "satu halaman aktif"; pengguna mengonfirmasi multi-tab.* |
 | DS3 | **Responsivitas** | **Tidak terikat** aturan 1280×720 / 853×440 secara kaku. Sesuaikan praktis; sidebar tetap bisa collapse, tetapi pengujian resolusi terkecil tidak diwajibkan. |
 | DS4 | **Grup, chevron & izin** | Tetap seperti aturan sekarang: menu/grup tanpa izin tidak ditampilkan; grup yang seluruh submenunya tak berizin ikut tersembunyi. |
+| DS5 | **Pemetaan token (M6a)** | Hex §3 dipakai apa adanya untuk teal, netral, dan dark mode. Penyesuaian agar teks tetap kontras ≥ 4,5:1: (a) warna semantik untuk **teks** memakai varian lebih gelap — Success `#1B7F52`, Warning `#8A5A00`, Danger `#B23A3A`, Info `#2B6F99` — karena hex §3 (mis. Warning `#D99A32` = 2,4:1 di putih) terlalu terang untuk teks; (b) teal **dark mode** `#4DB6B3` dengan teks tombol gelap `#0B1F1F` (§3 tidak menetapkan teal gelap); (c) sidebar memakai **surface** (putih / `#202A2E`) dengan garis batas kanan; indikator menu aktif menyusul di M6b. Asumsi — dapat diganti bila pengguna memilih lain. |
 
 ## 9. Referensi Penuh (Master Design System Prompt)
 
@@ -181,6 +182,11 @@ Sifatnya **evolusi styling**, bukan tulis ulang. Arsitektur MVVM/ResourceDiction
 ## 11. Hubungan dengan Milestone
 
 - **M5 — Diskon & DP** (fungsional, migrasi 004) dikerjakan **lebih dulu**. PR fungsional terpisah dari PR tampilan.
-- **M6 — Tampilan** mengikuti dokumen ini. Usulan tahap: palet → komponen (Theme) → sidebar bergrup → styling workspace.
+- **M6 — Tampilan** mengikuti dokumen ini. Tahap:
+  | Tahap | Isi | Status |
+  |---|---|---|
+  | M6a | Palet terang/gelap (teal) + komponen: tombol, input, ComboBox, DatePicker, DataGrid, teks | Dikerjakan (20 Des 2026) |
+  | M6b | Sidebar bergrup: indikator aktif, chevron/submenu, collapse 64 px | Belum |
+  | M6c | Styling workspace & dua panel Proses & Bayar, badge status | Belum |
 
 Jangan mengubah identitas visual (warna, struktur) tanpa persetujuan; perbarui dokumen ini bila ada keputusan baru.

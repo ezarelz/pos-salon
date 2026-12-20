@@ -11,21 +11,17 @@ using MSPASalon.Presentation.ViewModels.Transactions;
 
 namespace MSPASalon.Presentation.ViewModels;
 
-/// <summary>Navigation entry. <see cref="Glyph"/> is a Segoe MDL2 Assets code point (built into Windows 10/11).</summary>
-public sealed record NavSection(string Title, IReadOnlyList<NavItem> Items);
-
-public sealed record NavItem(string Section, string Title, string Key, string Glyph, string? Permission, string? Milestone = null)
-{
-    public bool IsComingSoon => Milestone is not null;
-    public string ToolTip => IsComingSoon ? $"{Title} (tersedia di {Milestone})" : Title;
-}
-
 /// <summary>
-/// Main window state: permission-filtered navigation, open tabs, and global actions
-/// (backup, legacy import, change password, logout).
+/// Main window state: permission-filtered navigation (M6b accordion sidebar + profile flyout), open tabs, and
+/// global actions (backup, legacy import, theme, change password, logout).
 /// </summary>
 public sealed class ShellViewModel : ViewModelBase
 {
+    public const string DashboardKey = "dashboard";
+    public const string SettingsGroupId = "pengaturan";
+    private const string BackupKey = "action:backup";
+    private const string ImportKey = "action:import";
+
     private readonly PresentationServices _s;
     private readonly IDialogService _dialogs;
     private UserSession _session;
@@ -33,6 +29,7 @@ public sealed class ShellViewModel : ViewModelBase
     private bool _isNavCollapsed;
     private bool _userCollapsedNav;
     private string _salonName;
+    private bool _isProfileOpen;
 
     public ShellViewModel(PresentationServices services, IDialogService dialogs, UserSession session)
     {
@@ -41,15 +38,22 @@ public sealed class ShellViewModel : ViewModelBase
         _session = session;
         _salonName = services.Branch.Get().Name;
 
-        NavigateCommand = new RelayCommand<NavItem>(Navigate);
+        NavigateCommand = new RelayCommand<NavItem>(NavigateFromMenu);
+        GroupHeaderCommand = new RelayCommand<NavGroup>(ActivateGroupHeader);
         ClosePageCommand = new RelayCommand<PageViewModel>(ClosePage);
         ToggleNavCommand = new RelayCommand(() => { _userCollapsedNav = !IsNavCollapsed; IsNavCollapsed = !IsNavCollapsed; });
+        ToggleProfileCommand = new RelayCommand(() => { var open = !IsProfileOpen; CloseFlyouts(); IsProfileOpen = open; });
         BackupCommand = new RelayCommand(Backup, () => Session.Can(Permissions.AdminBackup));
         ImportCommand = new RelayCommand(Import, () => Session.Can(Permissions.AdminImport));
-        ChangePasswordCommand = new RelayCommand(() => _dialogs.ShowEditor(new ChangePasswordViewModel(_s.Auth, Session.User.Id, forced: false)));
-        LogoutCommand = new RelayCommand(() => LogoutRequested?.Invoke(this, EventArgs.Empty));
+        ChangePasswordCommand = new RelayCommand(() =>
+        {
+            CloseFlyouts();
+            _dialogs.ShowEditor(new ChangePasswordViewModel(_s.Auth, Session.User.Id, forced: false));
+        });
+        LogoutCommand = new RelayCommand(() => { CloseFlyouts(); LogoutRequested?.Invoke(this, EventArgs.Empty); });
         ToggleThemeCommand = new RelayCommand(() =>
         {
+            CloseFlyouts();
             _s.Theme.SetDark(!_s.Theme.IsDark);
             OnPropertyChanged(nameof(IsDarkMode));
             OnPropertyChanged(nameof(ThemeLabel));
@@ -57,33 +61,79 @@ public sealed class ShellViewModel : ViewModelBase
         });
 
         BuildNavigation();
-        Navigate(NavItems.First(n => n.Key == "dashboard"));
+        Navigate(NavItems.First(n => n.Key == DashboardKey));
     }
 
-    public UserSession Session { get => _session; private set => SetProperty(ref _session, value); }
+    public UserSession Session
+    {
+        get => _session;
+        private set
+        {
+            if (!SetProperty(ref _session, value)) return;
+            foreach (var name in new[] { nameof(UserLabel), nameof(UserDisplayName), nameof(UserRoleName), nameof(UserInitial) })
+                OnPropertyChanged(name);
+        }
+    }
     public string SalonName { get => _salonName; private set => SetProperty(ref _salonName, value); }
     public string UserLabel => $"{Session.User.DisplayName} · {Session.User.RoleName}";
+    public string UserDisplayName => Session.User.DisplayName;
+    public string UserRoleName => Session.User.RoleName;
+    /// <summary>Avatar letter of the profile row.</summary>
+    public string UserInitial => string.IsNullOrWhiteSpace(Session.User.DisplayName)
+        ? "?" : Session.User.DisplayName.Trim()[..1].ToUpperInvariant();
     public string WindowTitle => $"{SalonName} — POS Salon";
 
+    /// <summary>Every destination the user may open or run (flat, permission-filtered).</summary>
     public ObservableCollection<NavItem> NavItems { get; } = [];
-    /// <summary>Navigation grouped by section, in display order (bound by the view).</summary>
-    public IReadOnlyList<NavSection> NavSections { get; private set; } = [];
+    /// <summary>Sidebar groups in the scrolling area, top to bottom (Dashboard first). Empty groups are omitted.</summary>
+    public IReadOnlyList<NavGroup> NavGroups { get; private set; } = [];
+    /// <summary>Groups placed at the bottom of the scrolling area, next to the profile (Pengaturan); may be empty.</summary>
+    public IReadOnlyList<NavGroup> BottomNavGroups { get; private set; } = [];
+    public IEnumerable<NavGroup> AllNavGroups => NavGroups.Concat(BottomNavGroups);
     public ObservableCollection<PageViewModel> OpenPages { get; } = [];
 
     public PageViewModel? SelectedPage
     {
         get => _selectedPage;
-        set { if (SetProperty(ref _selectedPage, value)) value?.Refresh(); }
+        set
+        {
+            if (!SetProperty(ref _selectedPage, value)) return;
+            value?.Refresh();
+            SyncNavigationToActivePage();
+        }
     }
 
-    public bool IsNavCollapsed { get => _isNavCollapsed; set => SetProperty(ref _isNavCollapsed, value); }
+    /// <summary>
+    /// Ids of the expanded groups (multi-expand, M6b revision). Every group keeps its own state: opening one never
+    /// closes another, and a group collapses only when the user clicks its own header again. Choosing a destination,
+    /// switching tabs, going to Dashboard and collapsing/expanding the sidebar never collapse a group.
+    /// </summary>
+    public IReadOnlyList<string> ExpandedGroupIds => AllNavGroups.Where(g => g.IsExpanded).Select(g => g.Id).ToList();
+
+    public bool IsNavCollapsed
+    {
+        get => _isNavCollapsed;
+        set
+        {
+            if (!SetProperty(ref _isNavCollapsed, value)) return;
+            CloseFlyouts();
+            foreach (var g in AllNavGroups) g.IsCompact = value;   // expanded states are kept as they are
+        }
+    }
+
+    /// <summary>Profile flyout (account actions). Two-way: the view closes it on an outside click.</summary>
+    public bool IsProfileOpen { get => _isProfileOpen; set => SetProperty(ref _isProfileOpen, value); }
 
     /// <summary>Called by the main window's timer; forwards to the visible tab (see <see cref="PageViewModel.OnClockTick"/>).</summary>
     public void OnClockTick() => SelectedPage?.OnClockTick();
 
+    /// <summary>Child of a group (or flyout) clicked: opens/activates its tab, or runs its action.</summary>
     public RelayCommand<NavItem> NavigateCommand { get; }
+    /// <summary>Group header clicked / Enter / Space: Dashboard opens; other groups toggle their own expanded state (wide) or open a flyout (compact).</summary>
+    public RelayCommand<NavGroup> GroupHeaderCommand { get; }
     public RelayCommand<PageViewModel> ClosePageCommand { get; }
     public RelayCommand ToggleNavCommand { get; }
+    public RelayCommand ToggleProfileCommand { get; }
     public RelayCommand BackupCommand { get; }
     public RelayCommand ImportCommand { get; }
     public RelayCommand ChangePasswordCommand { get; }
@@ -105,63 +155,157 @@ public sealed class ShellViewModel : ViewModelBase
         else if (!_userCollapsedNav) IsNavCollapsed = false;
     }
 
+    private sealed record GroupDef(string Id, string Title, string Glyph);
+
+    // Segoe MDL2 Assets outline glyphs: Home, Cut (scissors), Library, Package, Money, AreaChart, Setting.
+    private static readonly GroupDef[] Groups =
+    [
+        new(DashboardKey, "Dashboard", "\uE80F"),
+        new("operasional", "Operasional", "\uE8C6"),
+        new("master", "Master Data", "\uE8F1"),
+        new("inventori", "Inventori", "\uE7B8"),
+        new("keuangan", "Keuangan", "\uE8C7"),
+        new("laporan", "Laporan", "\uE9D2"),
+        new(SettingsGroupId, "Pengaturan", "\uE713"),
+    ];
+
     private void BuildNavigation()
     {
+        // Section = group title (Groups). Two levels only: the former "Data Lainnya" entries are flat children.
         var all = new List<NavItem>
         {
-            new("Beranda", "Dashboard", "dashboard", "", null),
+            new("Dashboard", "Dashboard", DashboardKey, "\uE80F", null),
 
-            new("Transaksi", "Registrasi Customer", "trans:registration", "\uE8FA", Permissions.TransRegistration),
-            new("Transaksi", "Proses Treatment", "trans:treatment", "\uE916", Permissions.TransTreatment),
-            new("Transaksi", "Riwayat Treatment", "trans:treatmenthistory", "\uE81C", Permissions.TransTreatment),
-            new("Transaksi", "Penjualan Produk", "trans:sale", "\uE7BF", Permissions.TransSale),
+            new("Operasional", "Registrasi Customer", "trans:registration", "\uE8FA", Permissions.TransRegistration),
+            new("Operasional", "Proses Treatment", "trans:treatment", "\uE916", Permissions.TransTreatment),
+            new("Operasional", "Riwayat Treatment", "trans:treatmenthistory", "\uE81C", Permissions.TransTreatment),
+            new("Operasional", "Penjualan Produk", "trans:sale", "\uE7BF", Permissions.TransSale),
+
+            new("Master Data", "Data Customer", "master:customer", "", Permissions.MasterCustomer),
+            new("Master Data", "Data Jasa & Resep Bahan", "master:service", "", Permissions.MasterService),
+            new("Master Data", "Data Produk", "master:product", "", Permissions.MasterProduct),
+            new("Master Data", "Data Karyawan / Capster", "master:employee", "", Permissions.MasterEmployee),
+            new("Master Data", "Data Supplier", "master:supplier", "", Permissions.MasterSupplier),
+            new("Master Data", "Kategori Produk", "master:category", "", Permissions.MasterCategory),
+            new("Master Data", "Metode Bayar", "master:paymentmethod", "", Permissions.MasterPaymentMethod),
 
             new("Inventori", "Pembelian", "trans:purchase", "\uE719", Permissions.TransPurchase),
-            new("Inventori", "Stock Adjustment", "trans:adjustment", "\uE9D5", Permissions.TransAdjustment),
+            new("Inventori", "Penyesuaian Stok", "trans:adjustment", "\uE9D5", Permissions.TransAdjustment),
             new("Inventori", "Kartu Stok", "trans:stockcard", "\uE8A5", Permissions.ReportView),
 
-            new("Master", "Customer", "master:customer", "", Permissions.MasterCustomer),
-            new("Master", "Produk", "master:product", "", Permissions.MasterProduct),
-            new("Master", "Jasa & Resep Bahan", "master:service", "", Permissions.MasterService),
-            new("Master", "Karyawan / Capster", "master:employee", "", Permissions.MasterEmployee),
-            new("Master", "Supplier", "master:supplier", "", Permissions.MasterSupplier),
-            new("Master", "Kategori Produk", "master:category", "", Permissions.MasterCategory),
-            new("Master", "Metode Bayar", "master:paymentmethod", "", Permissions.MasterPaymentMethod),
+            new("Keuangan", "Rekap Kas Harian", "report:cash", "\uE8C7", Permissions.ReportView),
+            new("Keuangan", "Pendapatan", "report:revenue", "\uE9D2", Permissions.ReportFinance),
+            new("Keuangan", "Komisi Capster", "report:commission", "\uE716", Permissions.ReportCommission),
 
-            new("Laporan", "Rekap Kas Harian", "report:cash", "\uE8C7", Permissions.ReportView),
-            new("Laporan", "Pendapatan", "report:revenue", "\uE9D2", Permissions.ReportFinance),
-            new("Laporan", "Komisi Capster", "report:commission", "\uE716", Permissions.ReportCommission),
             new("Laporan", "Jasa & Margin", "report:servicemargin", "\uE8EF", Permissions.ReportFinance),
             new("Laporan", "Produk & Laba Kotor", "report:productprofit", "\uE7B8", Permissions.ReportFinance),
             new("Laporan", "Laporan Stok", "report:stock", "\uE7C3", Permissions.ReportView),
             new("Laporan", "Kunjungan Customer", "report:customervisit", "\uE77B", Permissions.ReportCustomer),
             new("Laporan", "Pembatalan", "report:cancellation", "\uE711", Permissions.ReportAudit),
 
-            new("Pengaturan", "Pengaturan Salon", "settings:branch", "", Permissions.SettingsBranch),
-            new("Pengaturan", "User", "master:user", "", Permissions.MasterUser),
-            new("Pengaturan", "Role & Hak Akses", "master:role", "", Permissions.MasterRole),
+            new("Pengaturan", "Pengaturan Salon", "settings:branch", "", Permissions.SettingsBranch),
+            new("Pengaturan", "Manajemen Pengguna", "master:user", "", Permissions.MasterUser),
+            new("Pengaturan", "Role & Hak Akses", "master:role", "", Permissions.MasterRole),
+            new("Pengaturan", "Backup Database", BackupKey, "\uE896", Permissions.AdminBackup),
             new("Pengaturan", "Restore Backup", "admin:restore", "\uE777", Permissions.AdminRoleOnly),
             new("Pengaturan", "Reset Data Transaksi", "admin:reset", "\uE74D", Permissions.AdminRoleOnly),
+            new("Pengaturan", "Import Data Lama", ImportKey, "\uE8B5", Permissions.AdminImport),
         };
         NavItems.Clear();
         foreach (var item in all.Where(i => i.Permission is null || Session.Can(i.Permission))) NavItems.Add(item);
-        NavSections = NavItems.GroupBy(i => i.Section).Select(g => new NavSection(g.Key, g.ToList())).ToList();
-        OnPropertyChanged(nameof(NavSections));
+
+        // Children are filtered first; a group without any permitted child is not shown at all.
+        var groups = Groups
+            .Select(d => (Def: d, Items: NavItems.Where(i => i.Section == d.Title).ToList()))
+            .Where(x => x.Items.Count > 0)
+            .Select(x => new NavGroup(x.Def.Id, x.Def.Title, x.Def.Glyph, x.Items, isDirect: x.Def.Id == DashboardKey)
+            { IsCompact = IsNavCollapsed })
+            .ToList();
+        NavGroups = groups.Where(g => g.Id != SettingsGroupId).ToList();
+        BottomNavGroups = groups.Where(g => g.Id == SettingsGroupId).ToList();
+        OnPropertyChanged(nameof(NavGroups));
+        OnPropertyChanged(nameof(BottomNavGroups));
+    }
+
+    /// <summary>Group that contains the destination with <paramref name="key"/>, if visible.</summary>
+    public NavGroup? GroupOf(string key) => AllNavGroups.FirstOrDefault(g => g.Items.Any(i => i.Key == key));
+
+    /// <summary>
+    /// Marks the active tab's destination and makes sure its group is expanded so the marker is visible. Only ever
+    /// expands (never collapses) and runs only when the active tab changes or a destination is chosen.
+    /// </summary>
+    private void SyncNavigationToActivePage()
+    {
+        var key = SelectedPage?.Key;
+        foreach (var item in NavItems) item.IsSelected = item.Key == key;
+        foreach (var g in AllNavGroups) g.IsActive = g.Items.Any(i => i.IsSelected);
+        var active = AllNavGroups.FirstOrDefault(g => g.HasChildren && g.IsActive);
+        if (active is not null) SetExpanded(active, true);
+    }
+
+    private void SetExpanded(NavGroup group, bool expanded)
+    {
+        if (group.IsExpanded == expanded || !group.HasChildren) return;
+        group.IsExpanded = expanded;
+        OnPropertyChanged(nameof(ExpandedGroupIds));
+    }
+
+    private void CloseFlyouts()
+    {
+        foreach (var g in AllNavGroups) g.IsFlyoutOpen = false;
+        IsProfileOpen = false;
+    }
+
+    private void ActivateGroupHeader(NavGroup? group)
+    {
+        if (group is null) return;
+        if (group.Direct is { } direct) { NavigateFromMenu(direct); return; }
+        if (IsNavCollapsed)
+        {
+            var open = !group.IsFlyoutOpen;
+            CloseFlyouts();
+            group.IsFlyoutOpen = open;
+            return;
+        }
+        IsProfileOpen = false;
+        SetExpanded(group, !group.IsExpanded);   // explicit header click: the only way a group collapses
+    }
+
+    private void NavigateFromMenu(NavItem? item)
+    {
+        if (item is null) return;
+        CloseFlyouts();   // a choice in a flyout closes it without widening the sidebar
+        Navigate(item);
     }
 
     public void Navigate(NavItem? item)
     {
         if (item is null) return;
+        if (item.IsAction) { RunAction(item); return; }
         var existing = OpenPages.FirstOrDefault(p => p.Key == item.Key);
-        if (existing is not null) { SelectedPage = existing; return; }
+        if (existing is not null)
+        {
+            SelectedPage = existing;
+            SyncNavigationToActivePage();   // same tab chosen again: still show its group
+            return;
+        }
         var page = CreatePage(item);
         OpenPages.Add(page);
         SelectedPage = page;
     }
 
+    private void RunAction(NavItem item)
+    {
+        // Permission is checked again when the command runs (the menu filter alone is not the guard).
+        var command = item.Key switch { BackupKey => BackupCommand, ImportKey => ImportCommand, _ => null };
+        if (command is null) throw new InvalidOperationException($"Unknown action '{item.Key}'.");
+        if (command.CanExecute(null)) command.Execute(null);
+        else _dialogs.Error($"Anda tidak memiliki hak akses {item.Title}.");
+    }
+
     private void ClosePage(PageViewModel? page)
     {
-        if (page is null || page.Key == "dashboard") return;   // dashboard always stays open
+        if (page is null || page.Key == DashboardKey) return;   // dashboard always stays open
         var index = OpenPages.IndexOf(page);
         OpenPages.Remove(page);
         if (SelectedPage == page || SelectedPage is null)
@@ -501,6 +645,7 @@ public sealed class ShellViewModel : ViewModelBase
 
     private void Backup()
     {
+        if (!Session.Can(Permissions.AdminBackup)) { _dialogs.Error("Anda tidak memiliki hak akses Backup Database."); return; }
         var folder = _dialogs.PickFolder("Pilih folder tujuan backup");
         if (folder is null) return;
         try
@@ -516,6 +661,7 @@ public sealed class ShellViewModel : ViewModelBase
 
     private void Import()
     {
+        if (!Session.Can(Permissions.AdminImport)) { _dialogs.Error("Anda tidak memiliki hak akses Import Data Lama."); return; }
         if (_s.LegacyImport.TargetHasMasterData())
         {
             _dialogs.Error("Database sudah berisi master data. Import hanya bisa dilakukan sekali, ke database yang masih kosong.");

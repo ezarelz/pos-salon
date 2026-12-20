@@ -18,7 +18,11 @@ Riwayat perubahan: `CHANGELOG.md`. Daftar test: `docs/TEST_CASES.md`.
   **M4b–M4c** (Jasa & Margin, Produk & Laba Kotor, Stok, Pembatalan, Kunjungan Customer + riwayat & penanda registrasi),
   **M4d** (Reset Data Transaksi + Restore Backup, khusus role ADMIN; `Services/AdministrationService.cs`, `ViewModels/AdminPages.cs`).
   **Rilis v2.0.0**: .NET 10 LTS, POSSalon.exe, backup otomatis sebelum upgrade skema, installer Inno Setup, GitHub Actions.
-- Berikutnya: belum ditentukan — tanyakan pengguna (perbaikan dari uji Windows / fitur baru).
+  **v2.0.1** (K38 stok < minimum). **M5a** (cek integritas DB saat dibuka), **M5b** (diskon persen/nominal/total akhir,
+  batas kasir + persetujuan ADMIN, edit harga baris `trans.editprice`, diskon header penjualan; migrasi 004, skema v4).
+  M5c (DP) **DITUNDA** (K39). Durasi treatment ter-update otomatis (`PageViewModel.OnClockTick`).
+- Sedang: **M6 — Tampilan** (`docs/DESIGN_SYSTEM.md`): M6a palet teal + komponen; berikutnya M6b sidebar bergrup,
+  M6c workspace/Proses & Bayar. Navigasi tetap multi-tab (DS2). Rilis v2.1.0 ditunda, dirilis bersama M6.
 
 ## Stack & struktur
 - .NET 10 LTS (`global.json` SDK 10.0.x), C# 12, WPF, SQLite (Microsoft.Data.Sqlite 10.0.14), Dapper 2.1.35, CommunityToolkit.Mvvm 8.2.2 (tanpa source generator).

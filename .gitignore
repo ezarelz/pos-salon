@@ -25,3 +25,6 @@ Thumbs.db
 # Release output (dotnet publish / Inno Setup)
 publish/
 installer/Output/
+
+# Local AI tooling (skills/settings may contain the real salon name — never commit)
+.claude/

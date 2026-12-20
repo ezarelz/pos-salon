@@ -78,6 +78,9 @@ public sealed class ShellViewModel : ViewModelBase
 
     public bool IsNavCollapsed { get => _isNavCollapsed; set => SetProperty(ref _isNavCollapsed, value); }
 
+    /// <summary>Called by the main window's timer; forwards to the visible tab (see <see cref="PageViewModel.OnClockTick"/>).</summary>
+    public void OnClockTick() => SelectedPage?.OnClockTick();
+
     public RelayCommand<NavItem> NavigateCommand { get; }
     public RelayCommand<PageViewModel> ClosePageCommand { get; }
     public RelayCommand ToggleNavCommand { get; }

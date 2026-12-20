@@ -199,6 +199,7 @@ INT-01 diperbarui: kini membuat database v1 sungguhan lalu meng-upgrade ke v3.
 | VM-M5-03 | Edit harga baris: ADMIN bisa ketik harga dan tersimpan (`list_price` = harga master); kasir tidak bisa | PASS |
 | VM-M5-04 | Penjualan: diskon header 10% di atas diskon baris → total & diskon benar, tersimpan | PASS |
 | VM-M5-05 | Pengaturan Salon: simpan pilihan persen & batas kasir; input salah ditolak | PASS |
+| VM-DUR-01 | Proses Treatment: durasi di status ikut bertambah tiap tick (0 → 12 menit → 1 jam 5 menit) tanpa memuat ulang/menghapus input | Belum dijalankan |
 
 ## Verifikasi tambahan
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## Perbaikan — durasi treatment ter-update otomatis — 2026-12-20
+
+- **Proses Treatment**: durasi di baris status ("DIKERJAKAN · mulai 10.58 (x menit)") kini bertambah sendiri setiap
+  ±30 detik selama tab terbuka; sebelumnya tetap "0 menit" sampai layar dimuat ulang. Di atas 60 menit tampil
+  "1 jam 5 menit". Hanya teks status yang diperbarui: data tidak dimuat ulang dan input (diskon, bayar) tidak hilang.
+- Teknis: `PageViewModel.OnClockTick()` (default kosong) dipanggil `ShellViewModel.OnClockTick()` untuk tab aktif,
+  dari `DispatcherTimer` 30 detik di `MainWindow`.
+- Test VM-DUR-01; UAT F-80.
+
 ## Docs — BUSINESS_RULES v0.8.1: DP (M5c) ditunda — 2026-12-05
 
 DP belum diberlakukan di salon; pemilik menghitung DP manual di luar sistem. Keputusan **K39**: seluruh aturan DP
